@@ -44,7 +44,7 @@ try {
     $id = if ($Public) { 'Monexus.SidneyHarbour' } else { 'Monexus.SidneyHarbour.Test' }
     $packArgs = @('pack','--packId',$id,'--packTitle','Sidney Harbour','--packAuthors','Monexus','--packVersion',$Version,
         '--packDir',$publish,'--outputDir',$releases,'--mainExe','SidneyHarbourLauncher.exe','--icon',"$Repo/Launcher/Assets/harbour.ico",
-        '--runtime','win-x64','--shortcuts','Desktop,StartMenuRoot','--delta','None')
+        '--runtime','win-x64','--shortcuts','StartMenuRoot','--delta','None')
     if ($Public) { $packArgs += @('--signParams',$signParams) }
     Invoke-Checked $Vpk $packArgs
     $package = @(Get-ChildItem -LiteralPath $releases -Filter '*-full.nupkg' -File)
@@ -58,7 +58,6 @@ try {
     }
     $publishedPackage = Join-Path $dest $package[0].Name
     if (Test-Path -LiteralPath $publishedPackage) { throw "Version $Version already exists in this channel." }
-    & "$PSScriptRoot/Write-LauncherSite.ps1" -Destination $site
     $installer = Join-Path $downloads 'SidneyHarbourSetup.exe'
     $temporaryInstaller = "$installer.$([guid]::NewGuid()).tmp"
     try {
@@ -74,6 +73,7 @@ try {
     } finally { if ([IO.File]::Exists($temporaryInstaller)) { [IO.File]::Delete($temporaryInstaller) } }
     [IO.File]::Move($package[0].FullName, $publishedPackage)
     Save-SignedFeed $feed (Join-Path $dest 'launcher.json') $cert
+    & "$PSScriptRoot/Write-LauncherSite.ps1" -Destination $site
     Write-Host "Installer: $downloads\SidneyHarbourSetup.exe"
     Write-Host "Release channel: $dest"
 } finally {

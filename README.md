@@ -17,7 +17,7 @@ Para verificar la procedencia de una build existente, ejecuta desde la raíz de 
 .\Tools\Get-GameReleaseSource.ps1 -GameRepo '..\SidneyHarbor\SidneyHarbor'
 ```
 
-Este comando consulta GitHub con el acceso Git del equipo de release. Los jugadores solo necesitan acceso al canal HTTPS. El sitio publicado en Vercel ofrece actualmente la descarga de itch.io. La distribución pública mediante el launcher requiere preparar el instalador firmado y habilitar el canal descrito abajo.
+Este comando consulta GitHub con el acceso Git del equipo de release. Los jugadores solo necesitan acceso al canal HTTPS. La web de Sidney Harbour presenta el launcher oficial. La descarga pública se habilita al publicar la edición que incluye el instalador firmado y el canal descrito abajo.
 
 ## Generar un instalador de prueba
 
@@ -37,7 +37,7 @@ $gameRoot = Join-Path $demo 'player'
 Invoke-Item "$demo\site\index.html"
 ```
 
-Abre **Download for Windows**, ejecuta `SidneyHarbourSetup.exe` y pulsa **Install Game**. Espera a que aparezca **Play**. El acceso directo se llama **Sidney Harbour** y aparece en el escritorio y en Inicio. Prueba la instalación limpia en un perfil de Windows de prueba. Las ediciones local y pública tienen identificadores de instalación distintos y utilizan el mismo nombre de acceso directo.
+Selecciona **Download the launcher** y abre `SidneyHarbourSetup.exe` desde las descargas del navegador. Windows registra **Sidney Harbour** como aplicación del usuario y crea la entrada de Inicio. El launcher se abre al terminar. La casilla **Add a desktop shortcut** permite añadir o quitar el acceso del escritorio. Selecciona **Install Game**, espera a que aparezca **Play** y pulsa ese botón para entrar. En aperturas posteriores, usa el mismo acceso de Inicio o del escritorio. Las ediciones local y pública tienen identificadores de instalación distintos y utilizan el mismo nombre de acceso directo.
 
 El instalador está en `$demo\site\downloads\SidneyHarbourSetup.exe`. El sitio estático listo para servir está en `$demo\site`. Sus fuentes están en `site`. La compilación local guarda la ruta absoluta del canal de prueba. Mantén ese canal en su ubicación durante las pruebas. El parámetro opcional `-LocalGameDirectory` permite instalar el juego de prueba en D:.
 
@@ -67,9 +67,9 @@ Para probar una actualización **del launcher**, usa el mismo canal, clave y dir
 
 ## Publicación por HTTPS
 
-El sitio público en Vercel usa inglés por defecto. Sirve la carpeta estática `site/` y ofrece la descarga de Windows ya publicada por el equipo en itch.io. Para actualizar esa página desde la raíz, ejecuta `npx vercel deploy --prod --cwd site --scope rafaelalvizorol-gmailcoms-projects`. El proyecto enlazado se llama `sidney-harbour-launcher`. [Sitio público](https://sidney-harbour-launcher.vercel.app)
+El sitio en Vercel usa inglés por defecto. Antes de la primera release pública, `site/` muestra el estado de disponibilidad y las instrucciones del launcher. [Sitio público](https://sidney-harbour-launcher.vercel.app)
 
-Para distribuir el launcher independiente, el empaquetador genera una edición del sitio con el botón **Download for Windows**, el instalador y sus instrucciones específicas. Los pasos siguientes preparan esa edición.
+Para distribuir el launcher, `Pack-Launcher.ps1 -Public` verifica la firma Authenticode del instalador y genera `artifacts/public/site` con el botón **Download the launcher** apuntando a su propio `downloads/SidneyHarbourSetup.exe`. Publica primero el canal HTTPS y comprueba que sirve sus dos manifiestos y los paquetes correspondientes. Después despliega la carpeta pública generada en el proyecto existente de Vercel.
 
 Se necesitan un certificado RSA de firma de manifiestos con clave privada accesible desde `Cert:\CurrentUser\My` y un certificado de firma de código válido para distribución en Windows. Para firmar también el ejecutable de Unity, ten `signtool.exe` del Windows SDK en PATH o pasa su ruta con `-SignTool`. Usa un equipo de firma controlado. La clave privada se usa mediante el proveedor criptográfico de Windows. Solo la clave pública del manifiesto se entrega en el launcher. El certificado de `New-TestSigner.ps1` sirve para pruebas locales.
 
@@ -84,6 +84,13 @@ $publicDir = Join-Path $PWD 'artifacts\public\channel'
 .\Tools\Pack-Game.ps1 -ChannelDir $publicDir -ManifestThumbprint $feedKey -CodeSignThumbprint $codeKey
 .\Tools\Pack-Launcher.ps1 -Public -Version 1.0.0 -ChannelDir $publicDir -PublicChannelUrl 'https://downloads.example.com/sidney-harbour/windows/' -ManifestThumbprint $feedKey -CodeSignThumbprint $codeKey
 Get-AuthenticodeSignature .\artifacts\public\site\downloads\SidneyHarbourSetup.exe
+```
+
+Una vez disponible el canal, publica la versión del sitio que contiene el instalador. Para las siguientes publicaciones usa esta misma carpeta generada.
+
+```powershell
+npx vercel link --yes --cwd artifacts/public/site --project sidney-harbour-launcher --scope rafaelalvizorol-gmailcoms-projects
+npx vercel deploy --prod --cwd artifacts/public/site --scope rafaelalvizorol-gmailcoms-projects
 ```
 
 Los scripts preparan los archivos locales. Configura su alojamiento con estas rutas.
@@ -122,11 +129,13 @@ Desde PowerShell 7, estos comandos ejecutan una prueba HTTPS sobre loopback con 
 
 ## Resultado de la verificación en Windows
 
-La prueba del 11 de diciembre de 2026 se ejecutó en una sesión sin elevación. El instalador local entregado es `artifacts/local/site/downloads/SidneyHarbourSetup.exe`, versión `1.0.2`. Su canal es `artifacts/local/channel`. La instalación de prueba de esta máquina usa `.work/qa/app` para el launcher y `.work/qa/game` para el juego.
+El instalador local probado el 11 de diciembre de 2026 es `artifacts/launcher-demo/site/downloads/SidneyHarbourSetup.exe`, versión `1.0.4`. Usa el canal de esta PC en `artifacts/launcher-demo/channel`. En una instalación limpia y sin elevación se verificaron el registro en aplicaciones de Windows, el acceso de Inicio y la apertura automática del launcher. Desde la primera pantalla se creó, eliminó y volvió a crear el acceso opcional del escritorio. Se reabrió la aplicación desde ese acceso, se instaló la build real `0.3.8` mediante **Install Game** y se abrió la ventana de Unity mediante **Play**.
+
+Las pruebas de actualizaciones y recuperación de la tabla utilizaron el canal anterior en `artifacts/local/channel`, con el launcher en `.work/qa/app` y el juego en `.work/qa/game`.
 
 | Prueba | Resultado observado |
 | --- | --- |
-| Instalación limpia | Setup terminó con código 0, creó «Sidney Harbour» en escritorio e Inicio, registró la aplicación en HKCU y abrió su ventana. Se utilizó `--installto` en D: para la prueba. |
+| Instalación por usuario | Setup terminó con código 0, registró «Sidney Harbour» en HKCU y abrió su ventana. Se utilizó `--installto` en D: para la prueba. |
 | Primera instalación y Play | **Install Game** descargó y extrajo la release real `0.3.7`, commit `21b7fe7a`. Apareció **Play** y abrió una ventana de Unity desde la carpeta activa. |
 | Actualización obligatoria | **Update Game** preparó la release `0.3.8`, commit `ff3e60b5`, mientras A seguía abierta. Esperó a su cierre, cambió la versión activa y abrió Unity B. Los 196 archivos coincidieron en ruta y tamaño con la salida de release. También coincidió el SHA-256 del ejecutable y de `Assembly-CSharp.dll`. |
 | Fallos y concurrencia | Se rechazaron un ZIP truncado y firmas alteradas de ambos manifiestos. La ausencia del feed bloqueó **Play** y mostró **Retry**. Terminar el launcher durante una descarga conservó A y permitió reintentar. Una segunda apertura por acceso directo dejó una sola ventana y un solo launcher. Pasaron las pruebas de transferencia HTTPS interrumpida y de espacio insuficiente. |

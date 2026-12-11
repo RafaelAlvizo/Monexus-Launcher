@@ -35,6 +35,11 @@
           </ControlTemplate.Triggers>
         </ControlTemplate></Button.Template>
       </Button>
+      <CheckBox x:Name="ShortcutOption" Margin="0,8,0,0" MinHeight="40" Padding="6,0,0,0" VerticalContentAlignment="Center"
+                HorizontalAlignment="Left" FontSize="16" Content="Add a desktop shortcut" Checked="OnShortcutChanged" Unchecked="OnShortcutChanged"
+                AutomationProperties.AutomationId="DesktopShortcut" Visibility="Collapsed"/>
+      <TextBlock x:Name="ShortcutNotice" Visibility="Collapsed" FontSize="15" TextWrapping="Wrap"
+                 AutomationProperties.LiveSetting="Polite"/>
     </StackPanel>
   </Grid>
 </Window>

@@ -18,6 +18,7 @@ public partial class LauncherWindow : Window
     private ActionKind next;
     private bool busy;
     private bool closing;
+    private bool readingShortcut;
 
     internal LauncherWindow(Channel channel, CancellationTokenSource lifetime, string[] args)
     {
@@ -26,6 +27,11 @@ public partial class LauncherWindow : Window
         this.lifetime = lifetime;
         game = new(channel);
         updater = new(channel);
+        if (updater.IsInstalled)
+        {
+            ShortcutOption.Visibility = Visibility.Visible;
+            ReadShortcut();
+        }
         var initial = args switch
         {
             ["--resume-play"] => ActionKind.Play,
@@ -36,6 +42,39 @@ public partial class LauncherWindow : Window
     }
 
     private async void OnAction(object sender, RoutedEventArgs args) => await RunAsync(next);
+
+    private void ReadShortcut()
+    {
+        readingShortcut = true;
+        try { ShortcutOption.IsChecked = DesktopShortcut.IsPresent(); }
+        catch (Exception)
+        {
+            ShortcutOption.IsEnabled = false;
+            ShowShortcutNotice("The desktop shortcut is unavailable. You can open Sidney Harbour from Start.");
+        }
+        finally { readingShortcut = false; }
+    }
+
+    private void OnShortcutChanged(object sender, RoutedEventArgs args)
+    {
+        if (readingShortcut || !IsLoaded) return;
+        try
+        {
+            DesktopShortcut.Set(ShortcutOption.IsChecked == true);
+            ShortcutNotice.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception)
+        {
+            ShowShortcutNotice("Windows could not change the desktop shortcut. You can still open Sidney Harbour from Start.");
+            ReadShortcut();
+        }
+    }
+
+    private void ShowShortcutNotice(string message)
+    {
+        ShortcutNotice.Text = message;
+        ShortcutNotice.Visibility = Visibility.Visible;
+    }
 
     private void Working(string title, string message, int? percent = null)
     {

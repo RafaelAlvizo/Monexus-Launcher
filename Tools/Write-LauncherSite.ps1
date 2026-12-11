@@ -3,12 +3,12 @@ param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
 $source = Join-Path (Split-Path $PSScriptRoot) 'site'
 $page = [IO.File]::ReadAllText((Join-Path $source 'index.html'))
-# The static public page uses itch.io. The packaged edition includes the installer next to the page.
-$variants = [regex]'(?s)<div data-itch>.*?</div>\s*<template data-launcher>\s*(.*?)\s*</template>'
-$page = $variants.Replace($page, '$1')
-if ($page.Contains('data-itch') -or $page.Contains('data-launcher') -or !$page.Contains('href="downloads/SidneyHarbourSetup.exe"')) {
-    throw 'The launcher download sections are missing or incomplete.'
+if (!(Test-Path -LiteralPath (Join-Path $Destination 'downloads/SidneyHarbourSetup.exe') -PathType Leaf)) {
+    throw 'Place the packaged launcher installer in the downloads directory before enabling the link.'
 }
+$slot = [regex]'(?s)<div data-download-status>.*?</div>\s*<template data-launcher>\s*(.*?)\s*</template>'
+if ($slot.Matches($page).Count -ne 1) { throw 'Missing launcher download slot.' }
+$page = $slot.Replace($page, '$1')
 [void][IO.Directory]::CreateDirectory((Join-Path $Destination 'assets'))
 [IO.File]::WriteAllText((Join-Path $Destination 'index.html'), $page)
 Copy-Item -LiteralPath (Join-Path $source 'site.css') -Destination $Destination -Force
