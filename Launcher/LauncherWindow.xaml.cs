@@ -4,6 +4,8 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
 using Velopack;
 
 namespace SidneyHarbour;
@@ -12,7 +14,6 @@ public partial class LauncherWindow : Window
 {
     private enum ActionKind { Check, Install, Update, Play }
     private readonly Channel channel;
-    private readonly GameInstallation game;
     private readonly CancellationTokenSource lifetime;
     private readonly LauncherUpdates updater;
     private ActionKind next;
@@ -25,23 +26,38 @@ public partial class LauncherWindow : Window
         InitializeComponent();
         this.channel = channel;
         this.lifetime = lifetime;
-        game = new(channel);
         updater = new(channel);
+        MaxWidth = SystemParameters.WorkArea.Width;
+        MaxHeight = SystemParameters.WorkArea.Height;
+        var games = LibraryGame.Load();
+        GameList.ItemsSource = games;
+        var requested = args.Length == 2 ? games.FirstOrDefault(item => item.Id == args[1]) : null;
+        GameList.SelectedItem = requested ?? games[0];
         if (updater.IsInstalled)
         {
             ShortcutOption.Visibility = Visibility.Visible;
             ReadShortcut();
         }
-        var initial = args switch
+        var initial = (args.Length == 1 || requested != null ? args.FirstOrDefault() : null) switch
         {
-            ["--resume-play"] => ActionKind.Play,
-            ["--resume-install"] => ActionKind.Install,
+            "--resume-play" => ActionKind.Play,
+            "--resume-install" => ActionKind.Install,
             _ => ActionKind.Check
         };
         Loaded += async (_, _) => await RunAsync(initial);
     }
 
     private async void OnAction(object sender, RoutedEventArgs args) => await RunAsync(next);
+
+    private async void OnGameSelected(object sender, SelectionChangedEventArgs args)
+    {
+        if (GameList.SelectedItem is not LibraryGame selected) return;
+        GameTitle.Text = selected.Title;
+        Tagline.Text = selected.Description;
+        Cover.Source = selected.Artwork is { } artwork
+            ? new BitmapImage(new Uri($"pack://application:,,,/{artwork}")) : null;
+        if (IsLoaded) await RunAsync(ActionKind.Check);
+    }
 
     private void ReadShortcut()
     {
@@ -94,13 +110,15 @@ public partial class LauncherWindow : Window
         Meter.Visibility = Visibility.Collapsed;
         Primary.Content = label;
         Primary.Visibility = Visibility.Visible;
-        Primary.Focus();
+        if (!GameList.IsKeyboardFocusWithin) Primary.Focus();
     }
 
     private async Task RunAsync(ActionKind intent)
     {
-        if (busy) return;
+        if (busy || GameList.SelectedItem is not LibraryGame selected) return;
         busy = true;
+        GameList.IsEnabled = false;
+        var game = new GameInstallation(channel, selected);
         bool checking = true;
         try
         {
@@ -114,20 +132,20 @@ public partial class LauncherWindow : Window
                 lifetime.Token.ThrowIfCancellationRequested();
                 string[] resume = intent switch
                 {
-                    ActionKind.Play or ActionKind.Update => ["--resume-play"],
-                    ActionKind.Install => ["--resume-install"],
-                    _ => []
+                    ActionKind.Play or ActionKind.Update => ["--resume-play", selected.Id],
+                    ActionKind.Install => ["--resume-install", selected.Id],
+                    _ => ["--resume-check", selected.Id]
                 };
                 updater.ApplyUpdatesAndRestart(update, resume);
                 return;
             }
-            var release = await channel.RequiredGameAsync();
+            var release = await channel.RequiredGameAsync(selected);
             bool current = game.IsCurrent(release);
             bool firstInstall = game.Active() == null;
             if (!current && intent == ActionKind.Check)
             {
                 if (firstInstall)
-                    Ready("Install Sidney Harbour", $"Download the game to this computer ({release.Size / 1048576d:N0} MB). Sign in inside the game.", "Install Game", ActionKind.Install);
+                    Ready($"Install {selected.Title}", $"Download the game to this computer ({release.Size / 1048576d:N0} MB).", "Install Game", ActionKind.Install);
                 else
                     Ready("A game update is required", $"Install version {release.Version} to play online. The game will open when the update is complete.", "Update Game", ActionKind.Update);
                 return;
@@ -142,8 +160,6 @@ public partial class LauncherWindow : Window
             if (intent is ActionKind.Play or ActionKind.Update)
             {
                 game.Play(release);
-                CloseAfterWork();
-                return;
             }
             Ready("Ready to play", $"Version {release.Version} is up to date.", "Play", ActionKind.Play);
         }
@@ -167,6 +183,7 @@ public partial class LauncherWindow : Window
         finally
         {
             busy = false;
+            GameList.IsEnabled = true;
             if (closing) Close();
         }
     }
@@ -177,8 +194,6 @@ public partial class LauncherWindow : Window
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }
-
-    private void CloseAfterWork() => closing = true;
 
     protected override void OnClosing(CancelEventArgs e)
     {

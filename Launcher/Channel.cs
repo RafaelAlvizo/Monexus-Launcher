@@ -14,10 +14,10 @@ internal sealed record ChannelSettings(string Location, string PublicKey, string
 internal sealed record SignedEnvelope(string Payload, string Signature);
 internal sealed record GameRelease(string Version, string FileName, long Size, long InstalledSize, string SHA256)
 {
-    internal void Validate()
+    internal void Validate(LibraryGame game)
     {
         if (!System.Version.TryParse(Version, out var version) || version.Build < 0 || version.Revision >= 0 ||
-            version.ToString() != Version || FileName != $"SidneyHarbour-{Version}.zip" ||
+            version.ToString() != Version || FileName != $"{game.PackagePrefix}-{Version}.zip" ||
             Size <= 0 || InstalledSize <= 0 || !Channel.IsDigest(SHA256))
             throw new InvalidDataException("Invalid game manifest.");
     }
@@ -52,6 +52,10 @@ internal sealed class Channel : IUpdateSource, IDisposable
     }
 
     internal static bool IsDigest(string? value) => value is { Length: 64 } && value.All(Uri.IsHexDigit);
+
+    internal string DirectoryFor(LibraryGame game) => game.Id == LibraryGame.HarbourId ? GameDirectory
+        : folder != null ? Path.Combine(GameDirectory, "library", game.Id)
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Monexus", "Games", game.Id);
 
     // Only release basenames cross the channel boundary. A response owns its stream for the entire copy.
     private async Task ReadAsync(string name, Func<Stream, Task> consume, CancellationToken token)
@@ -101,11 +105,11 @@ internal sealed class Channel : IUpdateSource, IDisposable
         return payload;
     }
 
-    internal async Task<GameRelease> RequiredGameAsync()
+    internal async Task<GameRelease> RequiredGameAsync(LibraryGame game)
     {
-        var release = JsonSerializer.Deserialize<GameRelease>(await ReadSignedAsync("game.json").ConfigureAwait(false))
+        var release = JsonSerializer.Deserialize<GameRelease>(await ReadSignedAsync(game.Manifest).ConfigureAwait(false))
             ?? throw new InvalidDataException("Empty game manifest.");
-        release.Validate();
+        release.Validate(game);
         return release;
     }
 

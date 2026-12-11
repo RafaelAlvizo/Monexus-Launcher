@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -45,7 +46,8 @@ using var client = new HttpClient(new HttpClientHandler {
 });
 string publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
 using var remote = new Channel(new(app.Urls.Single(), publicKey, null), default, client);
-if (await remote.RequiredGameAsync() != release) throw new Exception("HTTPS manifest mismatch.");
+var harbour = LibraryGame.Load().Single(g => g.Id == LibraryGame.HarbourId);
+if (await remote.RequiredGameAsync(harbour) != release) throw new Exception("HTTPS manifest mismatch.");
 var root = Directory.CreateTempSubdirectory("sidney-channel-check-");
 try
 {
@@ -60,7 +62,7 @@ try
 
     string localGame = Path.Combine(root.FullName, "game");
     using var local = new Channel(new(root.FullName, publicKey, localGame), default);
-    var game = new GameInstallation(local);
+    var game = new GameInstallation(local, harbour);
     var active = new ActiveGame("1.0.0", digest, "build-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(localGame);
     string pointer = Path.Combine(localGame, "active.json");
@@ -73,6 +75,36 @@ try
     catch (LowSpaceException) { }
     if (game.Active() != active) throw new Exception("Low disk space changed the active game.");
     Console.WriteLine("PASS: insufficient space preserves the active version.");
+
+    var second = new LibraryGame("test-title", "Test Title", "", null, "TestGame.exe", [], "TestTitle", "test-title.json");
+    using var catalog = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(new[] { harbour, second }));
+    var titles = LibraryGame.Read(catalog);
+    if (titles.Length != 2 || local.DirectoryFor(harbour) != localGame || local.DirectoryFor(second) == localGame)
+        throw new Exception("Library installation paths overlap.");
+    var other = new GameInstallation(local, second);
+    async Task InstallOther(string version)
+    {
+        string name = $"{second.PackagePrefix}-{version}.zip";
+        string file = Path.Combine(root.FullName, name);
+        using (var archive = ZipFile.Open(file, ZipArchiveMode.Create))
+        using (var entry = archive.CreateEntry(second.Executable).Open()) entry.Write(body);
+        var bytes = File.ReadAllBytes(file);
+        var otherRelease = new GameRelease(version, name, bytes.Length, body.Length, Convert.ToHexString(SHA256.HashData(bytes)));
+        var json = JsonSerializer.SerializeToUtf8Bytes(otherRelease);
+        byte[] signable = [.. Encoding.UTF8.GetBytes(second.Manifest + "\n"), .. json];
+        var sig = key.SignData(signable, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        File.WriteAllBytes(Path.Combine(root.FullName, second.Manifest), JsonSerializer.SerializeToUtf8Bytes(
+            new SignedEnvelope(Convert.ToBase64String(json), Convert.ToBase64String(sig))));
+        var required = await local.RequiredGameAsync(second);
+        await other.InstallAsync(required, new Progress<InstallProgress>(), default);
+        if (!other.IsCurrent(required) || game.Active() != active) throw new Exception("Cross-title installation error.");
+    }
+    await InstallOther("1.0.0");
+    await InstallOther("1.0.1");
+    File.Copy(Path.Combine(root.FullName, second.Manifest), Path.Combine(root.FullName, harbour.Manifest));
+    try { await local.RequiredGameAsync(harbour); throw new Exception("Accepted a different game's manifest."); }
+    catch (CryptographicException) { }
+    Console.WriteLine("PASS: two library entries, isolated install and update, legacy game preserved, cross-title manifest rejected.");
 }
 finally
 {

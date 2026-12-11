@@ -1,0 +1,12 @@
+[
+  {
+    "Id": "sidney-harbour",
+    "Title": "Sidney Harbour",
+    "Description": "Your seaside town, online.",
+    "Artwork": "Assets/harbour.jpg",
+    "Executable": "SidneyHarbor.exe",
+    "RequiredFiles": ["UnityPlayer.dll", "SidneyHarbor_Data/globalgamemanagers", "SidneyHarbor_Data/Managed/Assembly-CSharp.dll"],
+    "PackagePrefix": "SidneyHarbour",
+    "Manifest": "game.json"
+  }
+]

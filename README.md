@@ -1,6 +1,14 @@
-# Sidney Harbour para Windows
+# Monexus Launcher para Windows
 
 El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El instalador contiene el launcher y su runtime .NET para Windows x64. El botón **Install Game** descarga el jugador de Unity. El inicio de sesión sigue dentro del juego.
+
+## Biblioteca de juegos
+
+Monexus Launcher muestra los títulos disponibles en **Game library**. Al seleccionar un juego aparecen su portada, el estado de su instalación y el botón correspondiente. La primera entrega de la biblioteca (`1.1.0`) incluye Sidney Harbour. Conserva el acceso «Sidney Harbour» en Windows y reconoce la build ya instalada por la beta `1.0.5`.
+
+Para añadir un título, incorpora una entrada a `Launcher/games.json` con ID único, nombre, descripción, ejecutable de Windows en la raíz del paquete y los archivos adicionales que requiere para arrancar. Dale un nombre de manifiesto y un prefijo de paquete exclusivos. Si tiene portada, inclúyela como recurso de WPF en el proyecto. Un título sin portada usa el fondo de la biblioteca. Cada juego nuevo se instala bajo `%LOCALAPPDATA%\Monexus\Games\<id>`; Sidney Harbour conserva su ruta original.
+
+Empaqueta el directorio de distribución del nuevo juego con `Tools/Pack-Game.ps1 -GameId $id -BuildDir $build -ReleaseVersion $version -ChannelDir $channel -ManifestThumbprint $key.Thumbprint`. Publica el ZIP en una release de GitHub, añade su ruta a `site/vercel.json` y copia su manifiesto firmado a `site/beta`. Distribuye el catálogo ampliado en una actualización del launcher. Las futuras actualizaciones de ese juego solo requieren un ZIP versionado con su manifiesto. El empaquetado de Sidney Harbour sigue comprobando su procedencia de Unity.
 
 ## De la rama de Unity al jugador
 
@@ -69,7 +77,7 @@ Para probar una actualización **del launcher**, usa el mismo canal, clave y dir
 
 La primera beta ofrece el launcher `1.0.5` y la build probada `0.3.8` del juego. El botón de Vercel descarga el instalador desde una release pública en GitHub. Los manifiestos en `site/beta` se sirven desde Vercel. Las redirecciones en `site/vercel.json` apuntan a los archivos versionados de GitHub Releases. Windows puede advertir de un editor desconocido o bloquear el instalador beta. Las firmas de los manifiestos y los hashes SHA-256 siguen siendo obligatorios.
 
-Para volver a empaquetar en un directorio vacío, usa PowerShell 7 en la PC de release. Conserva la clave privada del canal bajo la cuenta de Windows que ejecuta la firma. La primera beta usa una clave RSA no exportable del almacén de certificados de esa cuenta. Para rotarla, distribuye un launcher que confíe en la siguiente clave mientras todavía tengas acceso a la anterior.
+Para reproducir la primera beta, usa su tag `windows-beta-1.0.5`, un directorio vacío y PowerShell 7 en la PC de release. Conserva la clave privada del canal bajo la cuenta de Windows que ejecuta la firma. La beta usa una clave RSA no exportable del almacén de certificados de esa cuenta. Para rotarla, distribuye un launcher que confíe en la siguiente clave mientras todavía tengas acceso a la anterior.
 
 ```powershell
 .\Tools\Prepare.ps1
@@ -100,6 +108,8 @@ Actualiza `site/vercel.json` con las nuevas rutas del instalador y los paquetes.
 ```powershell
 npx vercel deploy --prod --cwd site --scope rafaelalvizorol-gmailcoms-projects
 ```
+
+Para publicar solo una actualización del launcher, incrementa `-Version` en `Pack-Launcher.ps1`, carga el nuevo NUPKG y el instalador en su propio tag, y cambia el destino de `/downloads/SidneyHarbourSetup.exe`. Añade la redirección del nuevo NUPKG y actualiza únicamente `site/beta/launcher.json`. La biblioteca `1.1.0` usa el tag `windows-beta-1.1.0` y conserva el ZIP de Sidney Harbour de la primera beta. [Descargas del launcher](https://github.com/RafaelAlvizo/Monexus-Launcher/releases)
 
 ## Publicación con firma de editor de Windows
 
@@ -176,4 +186,4 @@ Las pruebas de actualizaciones y recuperación de la tabla utilizaron el canal a
 | Launcher y sitio | Velopack actualizó el launcher de `1.0.0` a `1.0.1` y después a `1.0.2`. Tras restaurar los feeds firmados, el launcher volvió a mostrar **Play** para `0.3.8`. En Edge se inspeccionó el diseño de escritorio y se comprobó el de 390 px sin desbordamiento, la apertura de la ayuda y la respuesta HTTP 200 del enlace al instalador. |
 | Flujo del equipo | Pasaron `Tools/check_compile.ps1` para 434 fuentes del juego y 108 del editor, y las 27 comprobaciones de `Tools/test_no_curfew_clock.py`. El repositorio Unity terminó con el árbol Git limpio. |
 
-Para validar la distribución pública quedan la firma con el certificado del editor, una descarga desde el dominio definitivo y el recorrido en un perfil limpio con la ubicación predeterminada. Se utilizaron dos builds de release existentes. La recompilación completa en Unity y una sesión autenticada de juego en línea quedaron fuera de esta ejecución.
+Se descargó el instalador beta `1.0.5` desde el dominio público de Vercel y se verificó su SHA-256. En Windows 11 abrió el launcher desde una instalación nueva por usuario, creó los accesos de Inicio y escritorio, descargó el juego completo desde GitHub Releases y abrió la ventana de Unity `0.3.8` con **Play**. La prueba utilizó la PC de desarrollo y una unión de directorio hacia D: para los datos del juego. Quedan por comprobar el recorrido en otra PC y una sesión autenticada de juego en línea. La beta se distribuye sin firma de editor de Windows.

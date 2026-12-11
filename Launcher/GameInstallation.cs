@@ -10,14 +10,12 @@ namespace SidneyHarbour;
 internal sealed record ActiveGame(string Version, string SHA256, string Folder);
 internal sealed record InstallProgress(string Message, int? Percent = null);
 
-internal sealed class GameInstallation(Channel channel)
+internal sealed class GameInstallation(Channel channel, LibraryGame game)
 {
-    private string Root => channel.GameDirectory;
+    private string Root => channel.DirectoryFor(game);
     private string Versions => Path.Combine(Root, "versions");
     private string Pointer => Path.Combine(Root, "active.json");
-    private const string Player = "SidneyHarbor.exe";
-    private static readonly string[] Required = [Player, "UnityPlayer.dll", "SidneyHarbor_Data/globalgamemanagers",
-        "SidneyHarbor_Data/Managed/Assembly-CSharp.dll"];
+    private string Player => game.Executable;
     internal ActiveGame? Active()
     {
         if (!File.Exists(Pointer)) return null;
@@ -28,7 +26,8 @@ internal sealed class GameInstallation(Channel channel)
     }
 
     private static bool IsSlot(string name) => Regex.IsMatch(name, @"\Abuild-[a-f0-9]{32}\z");
-    private static bool Complete(string folder) => Required.All(name => File.Exists(Path.Combine(folder, name)));
+    private bool Complete(string folder) => File.Exists(Path.Combine(folder, Player)) &&
+        game.RequiredFiles.All(name => File.Exists(Path.Combine(folder, name)));
 
     internal bool IsCurrent(GameRelease required)
     {
@@ -61,7 +60,7 @@ internal sealed class GameInstallation(Channel channel)
             if (!Complete(unpacked)) throw new InvalidDataException("Unity player files are missing.");
             await WaitForPlayerAsync(progress, token);
             // The channel may change while the game closes or a large download is in flight.
-            if (await channel.RequiredGameAsync() != release)
+            if (await channel.RequiredGameAsync(game) != release)
                 throw new InvalidDataException("A newer release is available. Try again.");
             token.ThrowIfCancellationRequested();
             string slot = "build-" + Guid.NewGuid().ToString("N");
@@ -153,7 +152,7 @@ internal sealed class GameInstallation(Channel channel)
         foreach (var process in Players())
             using (process)
             {
-                progress.Report(new("Close Sidney Harbour to finish the update."));
+                progress.Report(new($"Close {game.Title} to finish the update."));
                 await process.WaitForExitAsync(token);
             }
     }
