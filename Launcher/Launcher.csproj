@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <AssemblyName>SidneyHarbourLauncher</AssemblyName>
+    <ApplicationIcon>Assets/harbour.ico</ApplicationIcon>
+    <Product>Sidney Harbour</Product>
+    <Company>Monexus</Company>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="[1.2.161]" />
+    <Resource Include="Assets/harbour.jpg" />
+    <InternalsVisibleTo Include="ChannelChecks" />
+  </ItemGroup>
+</Project>

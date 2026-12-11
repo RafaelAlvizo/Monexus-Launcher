@@ -1,0 +1,33 @@
+#Requires -Version 7.2
+param([string]$GameRepo = "$PSScriptRoot/../../SidneyHarbor/SidneyHarbor")
+$ErrorActionPreference = 'Stop'
+$checkout = (Resolve-Path -LiteralPath $GameRepo).Path
+$branch = 'SidneyHarbourMain'
+$repository = 'RafaelAlvizo/SidneyHarbour'
+
+function Read-Git([string[]]$Arguments) {
+    $result = & git -C $checkout @Arguments
+    if ($LASTEXITCODE -ne 0 -or !$result) { throw 'Could not verify the Unity checkout or its remote branch.' }
+    return ($result -join [Environment]::NewLine).Trim()
+}
+
+$origin = Read-Git @('remote','get-url','origin')
+if ($origin -notmatch '^(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)RafaelAlvizo/SidneyHarbour(?:\.git)?/?$') {
+    throw "Expected origin to point to $repository."
+}
+if ((Read-Git @('branch','--show-current')) -cne $branch) { throw "Use a Unity checkout on $branch." }
+$head = Read-Git @('rev-parse','--verify','HEAD')
+$remote = Read-Git @('ls-remote','--exit-code','--heads','origin',"refs/heads/$branch")
+if (($remote -split '\s+')[0] -cne $head) { throw "The Unity checkout differs from origin/$branch. Sync the release checkout and rebuild." }
+
+# Unity's release.ps1 records the build source before it finishes the release folder.
+# version.txt alone can be rewritten when rechecking an older build with -SkipBuild.
+$release = Join-Path $checkout 'Builds/Release'
+$built = ConvertFrom-StringData (Get-Content -LiteralPath "$release/built-from.txt" -Raw)
+$player = ConvertFrom-StringData (Get-Content -LiteralPath "$release/windows/version.txt" -Raw)
+if ($built.version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$' -or
+    $built.version -ne $player.version -or $built.source -notmatch '^[a-f0-9]{4,40}$' -or
+    $built.source -cne $player.commit -or (Read-Git @('rev-parse','--verify',($built.source + '^{commit}'))) -cne $head) {
+    throw "The Unity release does not match origin/$branch. Build a fresh release with Tools/release.ps1."
+}
+[pscustomobject]@{ Repository = $repository; Branch = $branch; Commit = $head; Version = $built.version }

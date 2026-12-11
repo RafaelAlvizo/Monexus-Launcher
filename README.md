@@ -1,0 +1,136 @@
+# Sidney Harbour para Windows
+
+El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El instalador contiene el launcher y su runtime .NET para Windows x64. El botón **Install Game** descarga el jugador de Unity. El inicio de sesión sigue dentro del juego.
+
+## De la rama de Unity al jugador
+
+La rama de origen del juego es `SidneyHarbourMain` en `RafaelAlvizo/SidneyHarbour`. La aplicación de Windows, la web y las herramientas se mantienen en `main` de `RafaelAlvizo/Monexus-Launcher`. Cada componente tiene su propio número de versión.
+
+1. El equipo integra los cambios del juego en `SidneyHarbourMain`. Cuando decide lanzar una versión, sincroniza el checkout de release y genera la build de Windows con el script de Unity.
+2. `Pack-Game.ps1 -GameRepo` comprueba la rama local, el commit actual de esa rama en GitHub y los registros `built-from.txt` y `version.txt` de la build. Guarda el repositorio, la rama, el SHA completo y la versión en el campo `Source` del manifiesto firmado.
+3. El responsable de la release publica el ZIP y después `game.json` en el canal HTTPS configurado en el instalador. Esta publicación es el paso que ofrece **Update Game** al jugador. Cada merge puede probarse antes de distribuirlo.
+4. Para cambiar la aplicación del launcher, incrementa su versión en `Pack-Launcher.ps1` y publica el NUPKG y `launcher.json`. Velopack aplica esa actualización por separado.
+
+Para verificar la procedencia de una build existente, ejecuta desde la raíz de este proyecto:
+
+```powershell
+.\Tools\Get-GameReleaseSource.ps1 -GameRepo '..\SidneyHarbor\SidneyHarbor'
+```
+
+Este comando consulta GitHub con el acceso Git del equipo de release. Los jugadores solo necesitan acceso al canal HTTPS. El sitio publicado en Vercel ofrece actualmente la descarga de itch.io. La distribución pública mediante el launcher requiere preparar el instalador firmado y habilitar el canal descrito abajo.
+
+## Generar un instalador de prueba
+
+Usa PowerShell 7.2 o posterior en Windows x64. Ejecuta los bloques desde **Monexus Launcher**, preferentemente en D:. La preparación inicial usa Internet para obtener el SDK .NET 10.0.405 de Microsoft y Velopack 1.2.161 de NuGet. El SDK se comprueba con SHA-512. El SDK, los paquetes NuGet, los temporales y las herramientas se guardan en `.work`. Conserva `Launcher/packages.lock.json` al versionar el proyecto.
+
+```powershell
+Set-Location 'D:\WORK\VIDEOGAMES\Monexus Launcher'
+.\Tools\Prepare.ps1
+.\Tools\New-TestSigner.ps1
+
+$unity = (Resolve-Path '..\SidneyHarbor\SidneyHarbor').Path
+$demo = Join-Path $PWD ('artifacts\demo-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$channel = Join-Path $demo 'channel'
+$gameRoot = Join-Path $demo 'player'
+.\Tools\Pack-Game.ps1 -GameRepo $unity -ChannelDir $channel
+.\Tools\Pack-Launcher.ps1 -Version 1.0.0 -ChannelDir $channel -LocalGameDirectory $gameRoot
+Invoke-Item "$demo\site\index.html"
+```
+
+Abre **Download for Windows**, ejecuta `SidneyHarbourSetup.exe` y pulsa **Install Game**. Espera a que aparezca **Play**. El acceso directo se llama **Sidney Harbour** y aparece en el escritorio y en Inicio. Prueba la instalación limpia en un perfil de Windows de prueba. Las ediciones local y pública tienen identificadores de instalación distintos y utilizan el mismo nombre de acceso directo.
+
+El instalador está en `$demo\site\downloads\SidneyHarbourSetup.exe`. El sitio estático listo para servir está en `$demo\site`. Sus fuentes están en `site`. La compilación local guarda la ruta absoluta del canal de prueba. Mantén ese canal en su ubicación durante las pruebas. El parámetro opcional `-LocalGameDirectory` permite instalar el juego de prueba en D:.
+
+## Probar con dos builds
+
+1. Empaqueta la build A con el bloque anterior y ábrela con **Play**. Puedes mantener el juego abierto mientras preparas B.
+2. En el checkout de release de Unity, sincroniza la rama y genera la siguiente build con el flujo del equipo. Para el ejemplo, A es `0.3.8` y B es `0.3.9`. Usa una versión superior a la de A. El script de Unity vuelve a generar su carpeta de release. Para pruebas locales con dos builds archivadas puedes usar `-BuildDir` con las copias y la clave local de prueba.
+3. Empaqueta B en el mismo canal y vuelve a abrir **Sidney Harbour** desde su acceso directo.
+
+```powershell
+git -C $unity switch SidneyHarbourMain
+if ($LASTEXITCODE) { throw 'No se pudo seleccionar SidneyHarbourMain.' }
+git -C $unity pull --ff-only origin SidneyHarbourMain
+if ($LASTEXITCODE) { throw 'No se pudo sincronizar el checkout de release.' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$unity\Tools\release.ps1" -ReleaseVersion 0.3.9
+if ($LASTEXITCODE) { throw 'La build de Unity falló.' }
+.\Tools\Pack-Game.ps1 -GameRepo $unity -ChannelDir $channel
+```
+
+Pulsa **Update Game**. Si A sigue abierta, el launcher espera a que la cierres antes de activar B. Después abre B desde su carpeta de instalación. Para comprobarlo, lee `$gameRoot\active.json` y el `version.txt` de la carpeta indicada bajo `versions`. Una comprobación adicional al pulsar **Play** detecta las publicaciones realizadas mientras el launcher estaba abierto.
+
+Para probar una actualización **del launcher**, usa el mismo canal, clave y directorio de juego. Cierra el launcher, empaqueta una versión superior y abre el acceso directo.
+
+```powershell
+.\Tools\Pack-Launcher.ps1 -Version 1.0.1 -ChannelDir $channel -LocalGameDirectory $gameRoot
+```
+
+## Publicación por HTTPS
+
+El sitio público en Vercel usa inglés por defecto. Sirve la carpeta estática `site/` y ofrece la descarga de Windows ya publicada por el equipo en itch.io. Para actualizar esa página desde la raíz, ejecuta `npx vercel deploy --prod --cwd site --scope rafaelalvizorol-gmailcoms-projects`. El proyecto enlazado se llama `sidney-harbour-launcher`. [Sitio público](https://sidney-harbour-launcher.vercel.app)
+
+Para distribuir el launcher independiente, el empaquetador genera una edición del sitio con el botón **Download for Windows**, el instalador y sus instrucciones específicas. Los pasos siguientes preparan esa edición.
+
+Se necesitan un certificado RSA de firma de manifiestos con clave privada accesible desde `Cert:\CurrentUser\My` y un certificado de firma de código válido para distribución en Windows. Para firmar también el ejecutable de Unity, ten `signtool.exe` del Windows SDK en PATH o pasa su ruta con `-SignTool`. Usa un equipo de firma controlado. La clave privada se usa mediante el proveedor criptográfico de Windows. Solo la clave pública del manifiesto se entrega en el launcher. El certificado de `New-TestSigner.ps1` sirve para pruebas locales.
+
+Configura las dos huellas públicas de certificado en las variables de entorno del ejemplo y sustituye la URL por el directorio HTTPS definitivo. Un canal público solo acepta HTTPS. El dominio de ejemplo es `downloads.example.com`. El instalador inicial debe ofrecerse desde el sitio oficial con firma Authenticode válida.
+
+```powershell
+.\Tools\Prepare.ps1
+$feedKey = $env:SIDNEY_MANIFEST_THUMBPRINT
+$codeKey = $env:SIDNEY_CODESIGN_THUMBPRINT
+if (!$feedKey -or !$codeKey) { throw 'Configura las dos huellas de certificado.' }
+$publicDir = Join-Path $PWD 'artifacts\public\channel'
+.\Tools\Pack-Game.ps1 -ChannelDir $publicDir -ManifestThumbprint $feedKey -CodeSignThumbprint $codeKey
+.\Tools\Pack-Launcher.ps1 -Public -Version 1.0.0 -ChannelDir $publicDir -PublicChannelUrl 'https://downloads.example.com/sidney-harbour/windows/' -ManifestThumbprint $feedKey -CodeSignThumbprint $codeKey
+Get-AuthenticodeSignature .\artifacts\public\site\downloads\SidneyHarbourSetup.exe
+```
+
+Los scripts preparan los archivos locales. Configura su alojamiento con estas rutas.
+
+- Sirve el contenido de `artifacts/public/site/` desde el sitio oficial. Conserva la ruta relativa `downloads/SidneyHarbourSetup.exe`.
+- Sirve los archivos de `artifacts/public/channel/` directamente bajo `PublicChannelUrl`. Usa URL final sin redirecciones, tipos binarios para ZIP, NUPKG y EXE, y JSON para manifiestos.
+- En cada publicación, transfiere primero los paquetes versionados completos. Sustituye después el manifiesto correspondiente mediante una operación atómica del alojamiento. Usa revalidación o `Cache-Control: no-store` para `game.json`, `launcher.json` y el instalador de nombre fijo. Los paquetes versionados pueden tener caché inmutable. Conserva los paquetes anteriores para descargas en curso.
+- Publica las correcciones con un número de versión superior. El contenido de una versión es inmutable. Usa la misma clave de manifiestos para actualizaciones sucesivas. Para rotarla, distribuye primero un launcher que confíe en la nueva clave a través del canal que todavía reconoce la anterior.
+
+## Instalación y confianza
+
+| Componente | Formato y verificación | Ubicación pública por usuario |
+| --- | --- | --- |
+| Launcher | Velopack instala, crea los accesos directos y reemplaza su propia versión. Un `IUpdateSource` verifica el feed firmado antes de entregar sus activos al `UpdateManager`. Se exige SHA-256 en cada activo, también al reutilizar un paquete descargado. | `%LOCALAPPDATA%\Monexus.SidneyHarbour` |
+| Juego | ZIP completo de la salida pública Unity, manifiesto RSA PKCS#1 v1.5 con SHA-256, tamaño descargado, tamaño descomprimido y hash SHA-256 del ZIP. | `%LOCALAPPDATA%\Monexus\Sidney Harbour Game` |
+| Cuenta y partidas | El juego de release conserva su propio directorio de perfil. | `%LOCALAPPDATA%\Sidney Harbour` |
+
+Ambos manifiestos contienen el contenido firmado y su firma en un único JSON. La firma cubre el nombre de manifiesto, un salto de línea y sus bytes exactos. Los paquetes locales pasan las mismas comprobaciones. Los archivos se preparan en `staging`, en el mismo volumen que `versions`. Tras verificar el paquete, extraer el jugador completo y esperar al cierre del juego, se reemplaza atómicamente `active.json`. El launcher conserva la versión activa cuando falla una descarga o instalación. Al reintentar vuelve a descargar el paquete. Un bloqueo de archivo de Windows serializa los lanzamientos sobre una misma instalación. El último error técnico queda en `last-error.txt` en la carpeta del juego.
+
+Velopack ofrece el instalador por usuario, los accesos directos y la actualización del proceso instalado. Su API requiere una aplicación instalada con Velopack para aplicar sus actualizaciones. El juego se entrega como un ZIP de Unity que se instala por primera vez desde el launcher. Esta división mantiene un único mecanismo de activación para cada componente. [Instalación de Velopack](https://docs.velopack.io/packaging/installer) · [Fuentes de actualización](https://docs.velopack.io/integrating/update-sources) · [Firma de código](https://docs.velopack.io/packaging/signing)
+
+## Integración con Sidney Harbour
+
+La salida de distribución se genera con `Tools/release.ps1` en el proyecto Unity. Usa `SidneyGameBuilder.Release`, `SIDNEY_RELEASE` y `Builds/Release/windows/SidneyHarbor.exe`. El empaquetador lee la versión real de `version.txt`, incluye la estructura completa y comprueba el marcador de release y la ausencia de archivos privados. `Global.cmd`, `Builds/Windows/Play.cmd` y `Tools/update.ps1` pertenecen al flujo de desarrollo. La carpeta `Builds/Windows` puede contener la sesión del desarrollador.
+
+La ilustración del puerto procede de `Assets/Sidney/Resources/UI/Title/background.png`, documentada en `Docs/TITLE_SCREEN.md` del juego. La fuente Quicksand se distribuye con su licencia en `site/assets`. El icono SH crema y oliva se creó para este launcher al encontrar vacía la configuración de iconos del jugador Unity.
+
+## Comprobación de fallos de descarga y espacio
+
+Desde PowerShell 7, estos comandos ejecutan una prueba HTTPS sobre loopback con una clave efímera. El servidor corta la conexión durante el cuerpo de la respuesta y el cliente de producción reintenta la descarga. La segunda comprobación simula una instalación que requiere más espacio del disponible y verifica que se conserva el registro de la versión activa.
+
+```powershell
+. .\Tools\Environment.ps1
+& $Dotnet run --project Tests/ChannelChecks -c Release
+```
+
+## Resultado de la verificación en Windows
+
+La prueba del 11 de diciembre de 2026 se ejecutó en una sesión sin elevación. El instalador local entregado es `artifacts/local/site/downloads/SidneyHarbourSetup.exe`, versión `1.0.2`. Su canal es `artifacts/local/channel`. La instalación de prueba de esta máquina usa `.work/qa/app` para el launcher y `.work/qa/game` para el juego.
+
+| Prueba | Resultado observado |
+| --- | --- |
+| Instalación limpia | Setup terminó con código 0, creó «Sidney Harbour» en escritorio e Inicio, registró la aplicación en HKCU y abrió su ventana. Se utilizó `--installto` en D: para la prueba. |
+| Primera instalación y Play | **Install Game** descargó y extrajo la release real `0.3.7`, commit `21b7fe7a`. Apareció **Play** y abrió una ventana de Unity desde la carpeta activa. |
+| Actualización obligatoria | **Update Game** preparó la release `0.3.8`, commit `ff3e60b5`, mientras A seguía abierta. Esperó a su cierre, cambió la versión activa y abrió Unity B. Los 196 archivos coincidieron en ruta y tamaño con la salida de release. También coincidió el SHA-256 del ejecutable y de `Assembly-CSharp.dll`. |
+| Fallos y concurrencia | Se rechazaron un ZIP truncado y firmas alteradas de ambos manifiestos. La ausencia del feed bloqueó **Play** y mostró **Retry**. Terminar el launcher durante una descarga conservó A y permitió reintentar. Una segunda apertura por acceso directo dejó una sola ventana y un solo launcher. Pasaron las pruebas de transferencia HTTPS interrumpida y de espacio insuficiente. |
+| Launcher y sitio | Velopack actualizó el launcher de `1.0.0` a `1.0.1` y después a `1.0.2`. Tras restaurar los feeds firmados, el launcher volvió a mostrar **Play** para `0.3.8`. En Edge se inspeccionó el diseño de escritorio y se comprobó el de 390 px sin desbordamiento, la apertura de la ayuda y la respuesta HTTP 200 del enlace al instalador. |
+| Flujo del equipo | Pasaron `Tools/check_compile.ps1` para 434 fuentes del juego y 108 del editor, y las 27 comprobaciones de `Tools/test_no_curfew_clock.py`. El repositorio Unity terminó con el árbol Git limpio. |
+
+Para validar la distribución pública quedan la firma con el certificado del editor, una descarga desde el dominio definitivo y el recorrido en un perfil limpio con la ubicación predeterminada. Se utilizaron dos builds de release existentes. La recompilación completa en Unity y una sesión autenticada de juego en línea quedaron fuera de esta ejecución.

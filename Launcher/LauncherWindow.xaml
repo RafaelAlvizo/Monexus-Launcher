@@ -1,0 +1,40 @@
+<Window x:Class="SidneyHarbour.LauncherWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Sidney Harbour" Width="740" Height="556"
+    MinWidth="460" MinHeight="470" WindowStartupLocation="CenterScreen" Background="#FAF7EC"
+    Foreground="#1F332A" FontFamily="Segoe UI" UseLayoutRounding="True">
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid ClipToBounds="True">
+      <Image Source="Assets/harbour.jpg" Stretch="UniformToFill" AutomationProperties.Name="Sidney Harbour waterfront"/>
+      <Rectangle>
+        <Rectangle.Fill><LinearGradientBrush StartPoint="0,0.8" EndPoint="0.9,0.1">
+          <GradientStop Color="#DD172F30" Offset="0"/><GradientStop Color="#00172F30" Offset="0.88"/>
+        </LinearGradientBrush></Rectangle.Fill>
+      </Rectangle>
+      <TextBlock Margin="32,0,16,26" VerticalAlignment="Bottom" Foreground="#FFF9E6" FontFamily="Georgia"
+                 FontSize="46" Text="Sidney Harbour"/>
+    </Grid>
+    <StackPanel Grid.Row="1" Margin="32,24,32,28">
+      <TextBlock x:Name="StatusTitle" Text="Checking for updates" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"
+                 AutomationProperties.LiveSetting="Polite"/>
+      <TextBlock x:Name="Details" Text="Connecting to the release channel…" Margin="0,6,0,0" FontSize="17"
+                 Foreground="#435247" TextWrapping="Wrap"/>
+      <ProgressBar x:Name="Meter" Height="10" Margin="0,16,0,0" Minimum="0" Maximum="100"
+                   Foreground="#526039" Background="#E0E3CD" AutomationProperties.Name="Progress"/>
+      <Button x:Name="Primary" Margin="0,18,0,0" MinWidth="180" MinHeight="50" Padding="22,6" FontSize="19"
+              HorizontalAlignment="Left" FontWeight="SemiBold" Background="#3F5130" Foreground="White"
+              IsDefault="True" Click="OnAction" AutomationProperties.AutomationId="PrimaryAction">
+        <Button.Template><ControlTemplate TargetType="Button">
+          <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                  CornerRadius="5" BorderThickness="2" BorderBrush="Transparent">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Background" Value="#2D4128"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#F1CD73"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Button.Template>
+      </Button>
+    </StackPanel>
+  </Grid>
+</Window>

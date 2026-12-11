@@ -1,0 +1,12 @@
+.work/
+.vercel/
+artifacts/
+bin/
+obj/
+site/downloads/
+*.pfx
+*.p12
+*.key
+*.pem
+.env
+.env.*
