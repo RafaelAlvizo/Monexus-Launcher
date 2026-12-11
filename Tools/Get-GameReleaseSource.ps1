@@ -1,5 +1,8 @@
 #Requires -Version 7.2
-param([string]$GameRepo = "$PSScriptRoot/../../SidneyHarbor/SidneyHarbor")
+param(
+    [string]$GameRepo = "$PSScriptRoot/../../SidneyHarbor/SidneyHarbor",
+    [ValidatePattern('^[a-f0-9]{40}$')][string]$ReleaseCommit
+)
 $ErrorActionPreference = 'Stop'
 $checkout = (Resolve-Path -LiteralPath $GameRepo).Path
 $branch = 'SidneyHarbourMain'
@@ -18,7 +21,12 @@ if ($origin -notmatch '^(?:https://github\.com/|git@github\.com:|ssh://git@githu
 if ((Read-Git @('branch','--show-current')) -cne $branch) { throw "Use a Unity checkout on $branch." }
 $head = Read-Git @('rev-parse','--verify','HEAD')
 $remote = Read-Git @('ls-remote','--exit-code','--heads','origin',"refs/heads/$branch")
-if (($remote -split '\s+')[0] -cne $head) { throw "The Unity checkout differs from origin/$branch. Sync the release checkout and rebuild." }
+$tip = ($remote -split '\s+')[0]
+if ($ReleaseCommit) {
+    if ($head -cne $ReleaseCommit) { throw 'The tested release commit must match the checkout.' }
+    & git -C $checkout merge-base --is-ancestor $ReleaseCommit $tip
+    if ($LASTEXITCODE -ne 0) { throw "Fetch origin/$branch and verify that the tested commit belongs to its history." }
+} elseif ($tip -cne $head) { throw "The Unity checkout differs from origin/$branch. Sync the release checkout and rebuild." }
 
 # Unity's release.ps1 records the build source before it finishes the release folder.
 # version.txt alone can be rewritten when rechecking an older build with -SkipBuild.

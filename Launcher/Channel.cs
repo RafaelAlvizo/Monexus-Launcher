@@ -25,7 +25,8 @@ internal sealed record GameRelease(string Version, string FileName, long Size, l
 
 internal sealed class Channel : IUpdateSource, IDisposable
 {
-    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
+    // Release assets are served by an HTTPS CDN. .NET refuses HTTPS-to-HTTP redirects.
+    private static readonly HttpClient Http = new(new HttpClientHandler { MaxAutomaticRedirections = 5, UseCookies = false })
         { Timeout = TimeSpan.FromSeconds(30) };
     private readonly RSA key = RSA.Create();
     private readonly HttpClient client;

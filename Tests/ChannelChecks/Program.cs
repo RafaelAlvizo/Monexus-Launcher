@@ -29,7 +29,8 @@ var signature = key.SignData(signed, HashAlgorithmName.SHA256, RSASignaturePaddi
 byte[] envelope = JsonSerializer.SerializeToUtf8Bytes(new SignedEnvelope(Convert.ToBase64String(payload), Convert.ToBase64String(signature)));
 app.MapGet("/game.json", () => Results.Bytes(envelope, "application/json"));
 bool disconnect = true;
-app.MapGet("/" + release.FileName, async (HttpContext ctx) =>
+app.MapGet("/" + release.FileName, () => Results.Redirect("/assets/" + release.FileName));
+app.MapGet("/assets/" + release.FileName, async (HttpContext ctx) =>
 {
     ctx.Response.ContentLength = body.Length;
     if (!disconnect) { await ctx.Response.Body.WriteAsync(body); return; }
@@ -55,7 +56,7 @@ try
     disconnect = false;
     await Download();
     if (!File.ReadAllBytes(partial).SequenceEqual(body)) throw new Exception("Retry did not restore the package.");
-    Console.WriteLine("PASS: HTTPS signed manifest, interrupted response, successful full retry.");
+    Console.WriteLine("PASS: HTTPS signed manifest, CDN redirect, interrupted response, successful full retry.");
 
     string localGame = Path.Combine(root.FullName, "game");
     using var local = new Channel(new(root.FullName, publicKey, localGame), default);

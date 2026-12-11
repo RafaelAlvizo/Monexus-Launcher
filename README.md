@@ -17,7 +17,7 @@ Para verificar la procedencia de una build existente, ejecuta desde la raíz de 
 .\Tools\Get-GameReleaseSource.ps1 -GameRepo '..\SidneyHarbor\SidneyHarbor'
 ```
 
-Este comando consulta GitHub con el acceso Git del equipo de release. Los jugadores solo necesitan acceso al canal HTTPS. La web de Sidney Harbour presenta el launcher oficial. La descarga pública se habilita al publicar la edición que incluye el instalador firmado y el canal descrito abajo.
+Este comando consulta GitHub con el acceso Git del equipo de release. Los jugadores solo necesitan acceso al sitio y a los archivos públicos de la release. [Descarga oficial para Windows](https://sidney-harbour-launcher.vercel.app)
 
 ## Generar un instalador de prueba
 
@@ -65,9 +65,43 @@ Para probar una actualización **del launcher**, usa el mismo canal, clave y dir
 .\Tools\Pack-Launcher.ps1 -Version 1.0.1 -ChannelDir $channel -LocalGameDirectory $gameRoot
 ```
 
-## Publicación por HTTPS
+## Publicar la beta de Windows
 
-El sitio en Vercel usa inglés por defecto. Antes de la primera release pública, `site/` muestra el estado de disponibilidad y las instrucciones del launcher. [Sitio público](https://sidney-harbour-launcher.vercel.app)
+La primera beta ofrece el launcher `1.0.5` y la build probada `0.3.8` del juego. El botón de Vercel descarga el instalador desde una release pública en GitHub. Los manifiestos en `site/beta` se sirven desde Vercel. Las redirecciones en `site/vercel.json` apuntan a los archivos versionados de GitHub Releases. Windows puede advertir de un editor desconocido o bloquear el instalador beta. Las firmas de los manifiestos y los hashes SHA-256 siguen siendo obligatorios.
+
+Para volver a empaquetar en un directorio vacío, usa PowerShell 7 en la PC de release. Conserva la clave privada del canal bajo la cuenta de Windows que ejecuta la firma. La primera beta usa una clave RSA no exportable del almacén de certificados de esa cuenta. Para rotarla, distribuye un launcher que confíe en la siguiente clave mientras todavía tengas acceso a la anterior.
+
+```powershell
+.\Tools\Prepare.ps1
+$unity = (Resolve-Path '..\SidneyHarbor\SidneyHarbor').Path
+$key = Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=Monexus Sidney Harbour Release Manifests'
+if (@($key).Count -ne 1 -or !$key.HasPrivateKey) { throw 'Se necesita la clave de firma del canal.' }
+$channel = Join-Path $PWD 'artifacts\beta\channel'
+git -C $unity fetch origin SidneyHarbourMain
+.\Tools\Pack-Game.ps1 -GameRepo $unity -ChannelDir $channel -ManifestThumbprint $key.Thumbprint -ReleaseCommit ff3e60b554f6ed2ae4984e07eba5282d94b48b7f
+.\Tools\Pack-Launcher.ps1 -UnsignedBeta -Version 1.0.5 -ChannelDir $channel -ManifestThumbprint $key.Thumbprint -PublicChannelUrl 'https://sidney-harbour-launcher.vercel.app/beta/'
+```
+
+Para una nueva publicación, cambia las versiones, el tag y los archivos en el siguiente ejemplo. Usa el checkout de la build probada. `-ReleaseCommit` comprueba que su SHA coincide con el checkout, los registros de Unity y un antepasado de la rama remota. Al omitirlo se exige la punta actual de la rama.
+
+```powershell
+$tag = 'windows-beta-1.0.5'
+$repo = 'RafaelAlvizo/Monexus-Launcher'
+$exe = '.\artifacts\beta\site\downloads\SidneyHarbourSetup.exe'
+gh release create $tag $exe "$channel\SidneyHarbour-0.3.8.zip" "$channel\Monexus.SidneyHarbour-1.0.5-full.nupkg" --repo $repo --draft --prerelease --title 'Sidney Harbour for Windows · Public beta' --notes 'Unsigned Windows installer. Launcher 1.0.5, game 0.3.8.'
+if ($LASTEXITCODE) { throw 'Falló la carga de archivos.' }
+gh release edit $tag --repo $repo --draft=false --prerelease
+if ($LASTEXITCODE) { throw 'Falló la publicación de la beta.' }
+Copy-Item "$channel\game.json","$channel\launcher.json" -Destination site/beta
+```
+
+Actualiza `site/vercel.json` con las nuevas rutas del instalador y los paquetes. Conserva las rutas de paquetes anteriores. Incluye los dos manifiestos y las rutas en el mismo despliegue para cambiar de versión de forma atómica. Desde la raíz del repo, despliega el directorio `site` en el proyecto existente y prueba el enlace en Windows.
+
+```powershell
+npx vercel deploy --prod --cwd site --scope rafaelalvizorol-gmailcoms-projects
+```
+
+## Publicación con firma de editor de Windows
 
 Para distribuir el launcher, `Pack-Launcher.ps1 -Public` verifica la firma Authenticode del instalador y genera `artifacts/public/site` con el botón **Download the launcher** apuntando a su propio `downloads/SidneyHarbourSetup.exe`. Publica primero el canal HTTPS y comprueba que sirve sus dos manifiestos y los paquetes correspondientes. Después despliega la carpeta pública generada en el proyecto existente de Vercel.
 
@@ -96,7 +130,7 @@ npx vercel deploy --prod --cwd artifacts/public/site --scope rafaelalvizorol-gma
 Los scripts preparan los archivos locales. Configura su alojamiento con estas rutas.
 
 - Sirve el contenido de `artifacts/public/site/` desde el sitio oficial. Conserva la ruta relativa `downloads/SidneyHarbourSetup.exe`.
-- Sirve los archivos de `artifacts/public/channel/` directamente bajo `PublicChannelUrl`. Usa URL final sin redirecciones, tipos binarios para ZIP, NUPKG y EXE, y JSON para manifiestos.
+- Sirve los archivos de `artifacts/public/channel/` bajo `PublicChannelUrl`. Se admiten redirecciones HTTPS hacia un CDN. Usa tipos binarios para ZIP, NUPKG y EXE, y JSON para manifiestos.
 - En cada publicación, transfiere primero los paquetes versionados completos. Sustituye después el manifiesto correspondiente mediante una operación atómica del alojamiento. Usa revalidación o `Cache-Control: no-store` para `game.json`, `launcher.json` y el instalador de nombre fijo. Los paquetes versionados pueden tener caché inmutable. Conserva los paquetes anteriores para descargas en curso.
 - Publica las correcciones con un número de versión superior. El contenido de una versión es inmutable. Usa la misma clave de manifiestos para actualizaciones sucesivas. Para rotarla, distribuye primero un launcher que confíe en la nueva clave a través del canal que todavía reconoce la anterior.
 

@@ -6,7 +6,8 @@ param(
     [ValidatePattern('^[A-Fa-f0-9]{40}$')][string]$CodeSignThumbprint,
     [string]$SignTool = 'signtool.exe',
     [uri]$TimestampUrl = 'http://timestamp.digicert.com',
-    [string]$GameRepo
+    [string]$GameRepo,
+    [ValidatePattern('^[a-f0-9]{40}$')][string]$ReleaseCommit
 )
 . "$PSScriptRoot/Environment.ps1"
 if (!$BuildDir) {
@@ -21,8 +22,10 @@ if (!$GameRepo -and $build -match '^(.*)[\\/]Builds[\\/]Release[\\/]windows$' -a
 if ($GameRepo) {
     $expected = (Resolve-Path -LiteralPath (Join-Path $GameRepo 'Builds/Release/windows')).Path
     if ($build -ne $expected) { throw 'The selected build must belong to the selected Unity checkout.' }
-    $sourceInfo = & "$PSScriptRoot/Get-GameReleaseSource.ps1" -GameRepo $GameRepo
-} elseif ($ManifestThumbprint -or $CodeSignThumbprint) {
+    $sourceArgs = @{ GameRepo = $GameRepo }
+    if ($ReleaseCommit) { $sourceArgs.ReleaseCommit = $ReleaseCommit }
+    $sourceInfo = & "$PSScriptRoot/Get-GameReleaseSource.ps1" @sourceArgs
+} elseif ($ManifestThumbprint -or $CodeSignThumbprint -or $ReleaseCommit) {
     throw 'Use -GameRepo for a signed release from SidneyHarbourMain. A standalone -BuildDir is for local test packages.'
 }
 $cert = Get-ReleaseCertificate $ManifestThumbprint
@@ -66,7 +69,7 @@ try {
         SHA256 = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
     }
     if ($sourceInfo) {
-        $confirmed = & "$PSScriptRoot/Get-GameReleaseSource.ps1" -GameRepo $GameRepo
+        $confirmed = & "$PSScriptRoot/Get-GameReleaseSource.ps1" @sourceArgs
         if ($confirmed.Commit -cne $sourceInfo.Commit -or $confirmed.Version -ne $version -or $sourceInfo.Version -ne $version) {
             throw 'The Unity release changed during packaging. Retry with a stable build.'
         }
