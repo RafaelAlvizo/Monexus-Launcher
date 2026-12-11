@@ -4,6 +4,10 @@
     "Title": "Sidney Harbour",
     "Description": "Your seaside town, online.",
     "Artwork": "Assets/harbour.jpg",
+    "Gallery": [
+      { "Title": "Harbour at sunset", "File": "Assets/harbour.jpg" },
+      { "Title": "Lighthouse cove", "File": "Assets/lighthouse.jpg" }
+    ],
     "Executable": "SidneyHarbor.exe",
     "RequiredFiles": ["UnityPlayer.dll", "SidneyHarbor_Data/globalgamemanagers", "SidneyHarbor_Data/Managed/Assembly-CSharp.dll"],
     "PackagePrefix": "SidneyHarbour",

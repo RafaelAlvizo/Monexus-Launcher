@@ -1,75 +1,121 @@
 <Window x:Class="SidneyHarbour.LauncherWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Monexus Launcher" Width="920" Height="612"
-    MinWidth="600" MinHeight="415" WindowStartupLocation="CenterScreen" Background="#FAF7EC"
-    Foreground="#1F332A" FontFamily="Segoe UI" UseLayoutRounding="True">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Monexus Launcher"
+        Width="1080" Height="700" MinWidth="600" MinHeight="415" WindowStartupLocation="CenterScreen"
+        Background="#111922" Foreground="#F5F7F5" FontFamily="Segoe UI" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display" SizeChanged="OnWindowSizeChanged">
+  <Window.Resources><ResourceDictionary Source="LauncherTheme.xaml"/></Window.Resources>
   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <DockPanel Background="#20392F">
-      <StackPanel DockPanel.Dock="Top" Margin="20,26,12,12">
-        <TextBlock Text="MONEXUS" Foreground="#FFF7DF" FontSize="21" FontWeight="Bold"/>
-        <TextBlock Text="Game library" Foreground="#DCE5D5" FontSize="17" Margin="0,24,0,0"/>
-      </StackPanel>
-      <ListBox x:Name="GameList" Margin="10,0,10,10" Background="Transparent" BorderThickness="0"
-               Foreground="White" FontSize="17" DisplayMemberPath="Title" SelectionChanged="OnGameSelected"
-               AutomationProperties.Name="Game library" AutomationProperties.AutomationId="GameLibrary"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
-        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
-          <Setter Property="Padding" Value="11,12"/><Setter Property="MinHeight" Value="48"/>
-          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="Tile" CornerRadius="4" Padding="{TemplateBinding Padding}" BorderThickness="2"
-                    BorderBrush="Transparent" Background="Transparent">
-              <ContentPresenter/>
+    <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailColumn" Width="224"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Background="{StaticResource Rail}" BorderBrush="#28333E" BorderThickness="0,0,1,0" Padding="14,23,14,14">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+          <StackPanel Orientation="Horizontal" Margin="5,0,0,31">
+            <Border Width="39" Height="39" CornerRadius="11" Background="{StaticResource Accent}">
+              <Path Data="M4,21 L9,5 L14,5 L17,14 L20,5 L25,5 L30,21 L24,21 L21,12 L18,21 L15,21 L12,12 L9,21 Z"
+                    Stretch="Uniform" Width="27" Height="18" Fill="#173238" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#355344"/></Trigger>
-              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#45624A"/></Trigger>
-              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#F1CD73"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate></Setter.Value></Setter>
-        </Style></ListBox.ItemContainerStyle>
-      </ListBox>
-    </DockPanel>
-    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel>
-    <Grid ClipToBounds="True" Height="242" Background="#3A5146">
-      <Image x:Name="Cover" Stretch="UniformToFill"/>
-      <Rectangle>
-        <Rectangle.Fill><LinearGradientBrush StartPoint="0,0.8" EndPoint="0.9,0.1">
-          <GradientStop Color="#DD172F30" Offset="0"/><GradientStop Color="#00172F30" Offset="0.88"/>
-        </LinearGradientBrush></Rectangle.Fill>
-      </Rectangle>
-      <StackPanel Margin="30,0,18,22" VerticalAlignment="Bottom">
-        <TextBlock x:Name="GameTitle" Foreground="#FFF9E6" FontFamily="Georgia" FontSize="40" TextWrapping="Wrap"/>
-        <TextBlock x:Name="Tagline" Foreground="#FFF9E6" FontSize="17" TextWrapping="Wrap"/>
-      </StackPanel>
-    </Grid>
-    <StackPanel Margin="30,22,30,24">
-      <TextBlock x:Name="StatusTitle" Text="Checking for updates" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"
-                 AutomationProperties.LiveSetting="Polite"/>
-      <TextBlock x:Name="Details" Text="Connecting to the release channel…" Margin="0,6,0,0" FontSize="17"
-                 Foreground="#435247" TextWrapping="Wrap"/>
-      <ProgressBar x:Name="Meter" Height="10" Margin="0,16,0,0" Minimum="0" Maximum="100"
-                   Foreground="#526039" Background="#E0E3CD" AutomationProperties.Name="Progress"/>
-      <Button x:Name="Primary" Margin="0,18,0,0" MinWidth="180" MinHeight="50" Padding="22,6" FontSize="19"
-              HorizontalAlignment="Left" FontWeight="SemiBold" Background="#3F5130" Foreground="White"
-              IsDefault="True" Click="OnAction" AutomationProperties.AutomationId="PrimaryAction">
-        <Button.Template><ControlTemplate TargetType="Button">
-          <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
-                  CornerRadius="5" BorderThickness="2" BorderBrush="Transparent">
-            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock x:Name="Wordmark" Text="Monexus" Margin="10,0,0,1" FontSize="25" FontWeight="DemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock Text="Your games" Margin="8,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+          <Border BorderThickness="0,1,0,0" BorderBrush="#303C48" Margin="3,10,3,6"/>
+          <CheckBox x:Name="ShortcutOption" Style="{StaticResource ShortcutCheck}" Content="Add a desktop shortcut"
+                    Checked="OnShortcutChanged" Unchecked="OnShortcutChanged" AutomationProperties.AutomationId="DesktopShortcut" Visibility="Collapsed"/>
+          <TextBlock x:Name="ShortcutNotice" Visibility="Collapsed" FontSize="14" Foreground="{StaticResource Muted}"
+                     TextWrapping="Wrap" Margin="5,2" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="LauncherVersion" FontSize="13" Foreground="#A0AFBA" Margin="6,9,0,0"/>
+        </StackPanel>
+        <ListBox x:Name="GameList" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource GameTile}"
+                 AutomationProperties.Name="Game library" AutomationProperties.AutomationId="GameLibrary"
+                 SelectionChanged="OnGameSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate><DataTemplate>
+            <DockPanel LastChildFill="True">
+              <Grid Width="40" Height="44" Margin="0,0,10,0">
+                <Border CornerRadius="6" Background="#334653">
+                  <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Muted}"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <Border CornerRadius="6"><Border.Background><ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/></Border.Background></Border>
+              </Grid>
+              <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+          </DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{StaticResource Ink}">
+      <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollRail}"/></ScrollViewer.Resources>
+      <StackPanel x:Name="PageBody" Margin="30,21,30,23" SizeChanged="OnPageSizeChanged">
+        <StackPanel Orientation="Horizontal" Margin="1,0,0,18">
+          <Path Width="19" Height="19" Stretch="Uniform" Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                Data="M2,2 H8 V8 H2 Z M13,2 H19 V8 H13 Z M2,13 H8 V19 H2 Z M13,13 H19 V19 H13 Z" VerticalAlignment="Center"/>
+          <TextBlock Text="Game library" FontSize="28" FontWeight="SemiBold" Margin="11,0,0,1"/>
+        </StackPanel>
+
+        <Grid x:Name="Hero" Height="325" SizeChanged="OnHeroSizeChanged">
+          <Border CornerRadius="17" Background="#314753"/>
+          <Border CornerRadius="17" x:Name="CoverLayer"/>
+          <Border CornerRadius="17" x:Name="PreviousCover" IsHitTestVisible="False" Opacity="0"/>
+          <Border CornerRadius="17" IsHitTestVisible="False">
+            <Border.Background><LinearGradientBrush StartPoint="0.07,1" EndPoint="0.65,0.27">
+              <GradientStop Color="#F10C1824" Offset="0"/><GradientStop Color="#C8172633" Offset="0.38"/>
+              <GradientStop Color="#4215222E" Offset="0.79"/><GradientStop Color="#0015222E" Offset="1"/>
+            </LinearGradientBrush></Border.Background>
           </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Background" Value="#2D4128"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#F1CD73"/></Trigger>
-          </ControlTemplate.Triggers>
-        </ControlTemplate></Button.Template>
-      </Button>
-      <CheckBox x:Name="ShortcutOption" Margin="0,8,0,0" MinHeight="40" Padding="6,0,0,0" VerticalContentAlignment="Center"
-                HorizontalAlignment="Left" FontSize="16" Content="Add a desktop shortcut" Checked="OnShortcutChanged" Unchecked="OnShortcutChanged"
-                AutomationProperties.AutomationId="DesktopShortcut" Visibility="Collapsed"/>
-      <TextBlock x:Name="ShortcutNotice" Visibility="Collapsed" FontSize="15" TextWrapping="Wrap"
-                 AutomationProperties.LiveSetting="Polite"/>
-    </StackPanel></StackPanel>
+          <StackPanel x:Name="HeroCopy" Margin="29,12,28,26" VerticalAlignment="Bottom">
+            <TextBlock x:Name="GameTitle" FontFamily="Georgia" FontSize="53" Foreground="#FFF9EF" TextWrapping="Wrap"/>
+            <TextBlock x:Name="Tagline" Foreground="#F3F5F3" FontSize="18" Margin="2,4,0,0" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Grid>
+
+        <Border x:Name="ActionCard" Background="{StaticResource Panel}" CornerRadius="15" BorderThickness="1" BorderBrush="{StaticResource Line}" Padding="19,16" Margin="0,14,0,0">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Grid x:Name="StatusBlock" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Width="36" Height="36" CornerRadius="18" Background="#2E464B" VerticalAlignment="Top" Margin="0,3,12,0">
+                  <TextBlock x:Name="StatusGlyph" Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Accent}"
+                             FontSize="17" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1">
+                  <TextBlock x:Name="StatusTitle" Text="Checking for updates" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                  <TextBlock x:Name="Details" Margin="0,3,0,0" Text="Connecting to the release channel…" FontSize="16" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Grid>
+              <Button x:Name="Primary" Grid.Column="1" Visibility="Collapsed" Style="{StaticResource PrimaryButton}" IsDefault="True" Click="OnAction"
+                      Margin="18,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.AutomationId="PrimaryAction"
+                      MouseEnter="OnActionHover" MouseLeave="OnActionHover">
+                <Button.RenderTransform><TranslateTransform/></Button.RenderTransform>
+              </Button>
+            </Grid>
+            <ProgressBar x:Name="Meter" Height="8" Margin="0,13,0,0" Minimum="0" Maximum="100" Foreground="{StaticResource Accent}"
+                         Background="#384B59" BorderThickness="0" AutomationProperties.Name="Progress"/>
+          </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="GalleryPanel" Margin="1,18,0,0" Visibility="Collapsed">
+          <TextBlock Text="Game artwork" Margin="0,0,0,5" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+          <ListBox x:Name="ArtworkList" SelectionChanged="OnArtworkSelected" Background="Transparent" Foreground="{StaticResource Text}"
+                   BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource ArtworkTile}"
+                   AutomationProperties.Name="Game artwork" AutomationProperties.AutomationId="ArtworkGallery"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemTemplate><DataTemplate>
+              <Grid Width="160" Height="59">
+                <Border CornerRadius="5"><Border.Background><ImageBrush ImageSource="{Binding ImageUri}" Stretch="UniformToFill"/></Border.Background></Border>
+                <Border CornerRadius="5"><Border.Background><LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                  <GradientStop Color="#EE0D1823" Offset="0"/><GradientStop Color="#A5192631" Offset="0.4"/><GradientStop Color="#00192631" Offset="1"/>
+                </LinearGradientBrush></Border.Background></Border>
+                <TextBlock Text="{Binding Title}" Foreground="White" VerticalAlignment="Bottom" FontSize="14" FontWeight="SemiBold" Margin="9,0,5,4"/>
+              </Grid>
+            </DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </StackPanel>
     </ScrollViewer>
   </Grid>
 </Window>

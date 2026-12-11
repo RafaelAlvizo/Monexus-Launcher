@@ -2,9 +2,14 @@ using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Velopack;
 
@@ -20,6 +25,7 @@ public partial class LauncherWindow : Window
     private bool busy;
     private bool closing;
     private bool readingShortcut;
+    private BitmapImage? coverImage;
 
     internal LauncherWindow(Channel channel, CancellationTokenSource lifetime, string[] args)
     {
@@ -27,6 +33,8 @@ public partial class LauncherWindow : Window
         this.channel = channel;
         this.lifetime = lifetime;
         updater = new(channel);
+        var version = typeof(LauncherWindow).Assembly.GetName().Version!;
+        LauncherVersion.Text = $"Launcher  {version.Major}.{version.Minor}.{version.Build}";
         MaxWidth = SystemParameters.WorkArea.Width;
         MaxHeight = SystemParameters.WorkArea.Height;
         var games = LibraryGame.Load();
@@ -44,7 +52,11 @@ public partial class LauncherWindow : Window
             "--resume-install" => ActionKind.Install,
             _ => ActionKind.Check
         };
-        Loaded += async (_, _) => await RunAsync(initial);
+        Loaded += async (_, _) =>
+        {
+            Reveal(PageBody);
+            await RunAsync(initial);
+        };
     }
 
     private async void OnAction(object sender, RoutedEventArgs args) => await RunAsync(next);
@@ -54,10 +66,119 @@ public partial class LauncherWindow : Window
         if (GameList.SelectedItem is not LibraryGame selected) return;
         GameTitle.Text = selected.Title;
         Tagline.Text = selected.Description;
-        Cover.Source = selected.Artwork is { } artwork
-            ? new BitmapImage(new Uri($"pack://application:,,,/{artwork}")) : null;
+        ArtworkList.ItemsSource = selected.Gallery;
+        GalleryPanel.Visibility = selected.Gallery is { Length: > 1 } ? Visibility.Visible : Visibility.Collapsed;
+        if (selected.Gallery is { Length: > 0 }) ArtworkList.SelectedIndex = 0;
+        else ShowCover(selected.Thumbnail);
+        if (IsLoaded) Reveal(HeroCopy);
         if (IsLoaded) await RunAsync(ActionKind.Check);
     }
+
+    private void OnArtworkSelected(object sender, SelectionChangedEventArgs args)
+    {
+        if (ArtworkList.SelectedItem is GameArtwork artwork) ShowCover(artwork.ImageUri);
+    }
+
+    private void ShowCover(Uri? imageUri)
+    {
+        var old = CoverLayer.Background;
+        PreviousCover.BeginAnimation(OpacityProperty, null);
+        PreviousCover.Background = old;
+        coverImage = imageUri == null ? null : new BitmapImage(imageUri);
+        UpdateCoverBrush();
+        if (IsLoaded && MotionEnabled && old != null)
+            PreviousCover.BeginAnimation(OpacityProperty, Transition(1, 0, 240));
+    }
+
+    private void OnHeroSizeChanged(object sender, SizeChangedEventArgs args) => UpdateCoverBrush();
+
+    private void UpdateCoverBrush()
+    {
+        if (coverImage == null || coverImage.Width >= coverImage.Height * 1.5 || Hero.ActualHeight <= 0)
+        {
+            CoverLayer.Background = coverImage == null ? null : new ImageBrush(coverImage)
+                { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom };
+            return;
+        }
+        // Keep the complete illustration in frame and blend its edge into the title area.
+        var frame = new Rect(0, 0, Hero.ActualWidth, Hero.ActualHeight);
+        double width = Math.Min(frame.Width, frame.Height * coverImage.Width / coverImage.Height);
+        var picture = new Rect(frame.Right - width, 0, width, width * coverImage.Height / coverImage.Width);
+        var edge = new LinearGradientBrush(Colors.Transparent, Colors.Black, new Point(0, 0), new Point(0.22, 0));
+        var drawing = new DrawingGroup();
+        using (var context = drawing.Open())
+        {
+            context.DrawRectangle((Brush)FindResource("Panel"), null, frame);
+            context.PushOpacityMask(edge);
+            context.DrawImage(coverImage, picture);
+            context.Pop();
+        }
+        CoverLayer.Background = new DrawingBrush(drawing);
+    }
+
+    private static bool MotionEnabled => SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
+
+    private static DoubleAnimation Transition(double from, double to, int milliseconds) =>
+        new(from, to, TimeSpan.FromMilliseconds(milliseconds))
+        {
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop
+        };
+
+    private static void Reveal(UIElement element)
+    {
+        if (!MotionEnabled) return;
+        var offset = new TranslateTransform();
+        element.RenderTransform = offset;
+        offset.BeginAnimation(TranslateTransform.YProperty, Transition(7, 0, 220));
+        element.BeginAnimation(OpacityProperty, Transition(0.65, 1, 200));
+    }
+
+    private void OnActionHover(object sender, MouseEventArgs args)
+    {
+        var offset = (TranslateTransform)Primary.RenderTransform;
+        double from = offset.Y;
+        double to = Primary.IsMouseOver && MotionEnabled ? -2 : 0;
+        offset.Y = to;
+        offset.BeginAnimation(TranslateTransform.YProperty, MotionEnabled ? Transition(from, to, 120) : null);
+    }
+
+    private void OnWindowSizeChanged(object sender, SizeChangedEventArgs args)
+    {
+        if (RailColumn == null) return;
+        RailColumn.Width = new GridLength(ActualWidth < 840 ? 181 : 224);
+        Wordmark.FontSize = ActualWidth < 840 ? 20 : 25;
+        ArrangePage();
+    }
+
+    private void OnPageSizeChanged(object sender, SizeChangedEventArgs args) => ArrangePage();
+
+    private void ArrangePage()
+    {
+        if (PageBody == null || Primary == null || PageBody.ActualWidth <= 0) return;
+        bool narrow = PageBody.ActualWidth < 530;
+        Hero.Height = Math.Clamp(Math.Min(PageBody.ActualWidth * 0.56, ActualHeight * 0.46), 205, 440);
+        GameTitle.FontSize = narrow ? 37 : 53;
+        Grid.SetColumnSpan(StatusBlock, narrow ? 2 : 1);
+        Grid.SetRow(Primary, narrow ? 1 : 0);
+        Grid.SetColumn(Primary, narrow ? 0 : 1);
+        Primary.Margin = narrow ? new Thickness(0,12,0,0) : new Thickness(18,0,0,0);
+        Primary.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+    }
+
+    protected override void OnSourceInitialized(EventArgs args)
+    {
+        base.OnSourceInitialized(args);
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            int enabled = 1, rounded = 2;
+            DwmSetWindowAttribute(hwnd, 20, ref enabled, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+            DwmSetWindowAttribute(hwnd, 33, ref rounded, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
+        }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     private void ReadShortcut()
     {
@@ -95,6 +216,7 @@ public partial class LauncherWindow : Window
     private void Working(string title, string message, int? percent = null)
     {
         StatusTitle.Text = title;
+        StatusGlyph.Text = "\uE895";
         Details.Text = percent.HasValue ? $"{message}   {percent}%" : message;
         Primary.Visibility = Visibility.Collapsed;
         Meter.Visibility = Visibility.Visible;
@@ -105,11 +227,15 @@ public partial class LauncherWindow : Window
     private void Ready(string title, string message, string label, ActionKind action)
     {
         next = action;
+        bool retry = label == "Retry";
+        StatusGlyph.Text = retry ? "\uE7BA" : action == ActionKind.Play ? "\uE73E" : "\uE896";
+        Primary.Tag = retry ? "\uE72C" : action == ActionKind.Play ? "\uE768" : "\uE896";
         StatusTitle.Text = title;
         Details.Text = message;
         Meter.Visibility = Visibility.Collapsed;
         Primary.Content = label;
         Primary.Visibility = Visibility.Visible;
+        Reveal(ActionCard);
         if (!GameList.IsKeyboardFocusWithin) Primary.Focus();
     }
 

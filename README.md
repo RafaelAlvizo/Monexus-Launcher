@@ -160,7 +160,7 @@ Velopack ofrece el instalador por usuario, los accesos directos y la actualizaci
 
 La salida de distribución se genera con `Tools/release.ps1` en el proyecto Unity. Usa `SidneyGameBuilder.Release`, `SIDNEY_RELEASE` y `Builds/Release/windows/SidneyHarbor.exe`. El empaquetador lee la versión real de `version.txt`, incluye la estructura completa y comprueba el marcador de release y la ausencia de archivos privados. `Global.cmd`, `Builds/Windows/Play.cmd` y `Tools/update.ps1` pertenecen al flujo de desarrollo. La carpeta `Builds/Windows` puede contener la sesión del desarrollador.
 
-La ilustración del puerto procede de `Assets/Sidney/Resources/UI/Title/background.png`, documentada en `Docs/TITLE_SCREEN.md` del juego. La fuente Quicksand se distribuye con su licencia en `site/assets`. El icono SH crema y oliva se creó para este launcher al encontrar vacía la configuración de iconos del jugador Unity.
+La galería de Sidney Harbour utiliza el panorama de `Assets/Sidney/Resources/UI/Title/background.png` y el faro de `Assets/Sidney/Resources/UI/lobby_lighthouse.jpg` del juego. El campo opcional `Gallery` de cada título contiene los nombres visibles y las rutas a los recursos WPF. La fuente Quicksand se distribuye con su licencia en `site/assets`. El icono SH crema y oliva se creó para este launcher al encontrar vacía la configuración de iconos del jugador Unity.
 
 ## Comprobación de fallos de descarga y espacio
 
