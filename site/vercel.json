@@ -2,7 +2,12 @@
   "redirects": [
     {
       "source": "/downloads/SidneyHarbourSetup.exe",
-      "destination": "https://github.com/RafaelAlvizo/Monexus-Launcher/releases/download/windows-beta-1.2.0/SidneyHarbourSetup.exe",
+      "destination": "https://github.com/RafaelAlvizo/Monexus-Launcher/releases/download/windows-beta-1.2.1/SidneyHarbourSetup.exe",
+      "permanent": false
+    },
+    {
+      "source": "/beta/Monexus.SidneyHarbour-1.2.1-full.nupkg",
+      "destination": "https://github.com/RafaelAlvizo/Monexus-Launcher/releases/download/windows-beta-1.2.1/Monexus.SidneyHarbour-1.2.1-full.nupkg",
       "permanent": false
     },
     {

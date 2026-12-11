@@ -25,6 +25,8 @@ public partial class LauncherWindow : Window
     private bool busy;
     private bool closing;
     private bool readingShortcut;
+    private bool deferLauncherUpdate;
+    private string? acceptedLauncherVersion;
     private BitmapImage? coverImage;
 
     internal LauncherWindow(Channel channel, CancellationTokenSource lifetime, string[] args)
@@ -239,6 +241,24 @@ public partial class LauncherWindow : Window
         if (!GameList.IsKeyboardFocusWithin) Primary.Focus();
     }
 
+    private async Task<UpdateInfo?> ChooseLauncherUpdateAsync()
+    {
+        if (!updater.IsInstalled || deferLauncherUpdate) return null;
+        var update = await updater.CheckForUpdatesAsync();
+        lifetime.Token.ThrowIfCancellationRequested();
+        if (update == null) return null;
+
+        string version = update.TargetFullRelease.Version.ToString();
+        if (acceptedLauncherVersion == version) return update;
+        if (new LauncherUpdateDialog(this, version).ShowDialog() == true)
+        {
+            acceptedLauncherVersion = version;
+            return update;
+        }
+        deferLauncherUpdate = true;
+        return null;
+    }
+
     private async Task RunAsync(ActionKind intent)
     {
         if (busy || GameList.SelectedItem is not LibraryGame selected) return;
@@ -249,9 +269,9 @@ public partial class LauncherWindow : Window
         try
         {
             Working("Checking for updates", "Checking which version you need to play…");
-            // Only an installed Velopack app can apply launcher updates.
-            if (updater.IsInstalled && await updater.CheckForUpdatesAsync() is { } update)
+            if (await ChooseLauncherUpdateAsync() is { } update)
             {
+                checking = false;
                 Working("Updating the launcher", "Downloading the new launcher…", 0);
                 await updater.FetchAsync(update, n => Dispatcher.Invoke(() =>
                     Working("Updating the launcher", "Downloading the new launcher…", n)), lifetime.Token);

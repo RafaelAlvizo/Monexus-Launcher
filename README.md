@@ -67,7 +67,7 @@ if ($LASTEXITCODE) { throw 'La build de Unity falló.' }
 
 Pulsa **Update Game**. Si A sigue abierta, el launcher espera a que la cierres antes de activar B. Después abre B desde su carpeta de instalación. Para comprobarlo, lee `$gameRoot\active.json` y el `version.txt` de la carpeta indicada bajo `versions`. Una comprobación adicional al pulsar **Play** detecta las publicaciones realizadas mientras el launcher estaba abierto.
 
-Para probar una actualización **del launcher**, usa el mismo canal, clave y directorio de juego. Cierra el launcher, empaqueta una versión superior y abre el acceso directo.
+Para probar una actualización **del launcher**, usa el mismo canal, clave y directorio de juego. Cierra el launcher, empaqueta una versión superior y abre el acceso directo. Desde la versión `1.2.1`, aparece **New version available** con el número de la versión disponible. **Update now** descarga la actualización verificada y reinicia el launcher. **Later** vuelve a la biblioteca y aplaza el aviso hasta la próxima apertura. Las actualizaciones obligatorias de cada juego se siguen comprobando antes de jugar. Las instalaciones anteriores a `1.2.1` reciben el cambio con su actualizador automático.
 
 ```powershell
 .\Tools\Pack-Launcher.ps1 -Version 1.0.1 -ChannelDir $channel -LocalGameDirectory $gameRoot
