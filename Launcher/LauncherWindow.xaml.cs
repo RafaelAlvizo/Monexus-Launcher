@@ -21,6 +21,9 @@ public partial class LauncherWindow : Window
     private readonly Channel channel;
     private readonly CancellationTokenSource lifetime;
     private readonly LauncherUpdates updater;
+    private readonly LibraryGame[] games;
+    private LibraryGame lastGame;
+    private ActionKind selectionIntent;
     private ActionKind next;
     private bool busy;
     private bool closing;
@@ -39,7 +42,8 @@ public partial class LauncherWindow : Window
         LauncherVersion.Text = $"Launcher  {version.Major}.{version.Minor}.{version.Build}";
         MaxWidth = SystemParameters.WorkArea.Width;
         MaxHeight = SystemParameters.WorkArea.Height;
-        var games = LibraryGame.Load();
+        games = LibraryGame.Load();
+        lastGame = games[0];
         GameList.ItemsSource = games;
         var requested = args.Length == 2 ? games.FirstOrDefault(item => item.Id == args[1]) : null;
         GameList.SelectedItem = requested ?? games[0];
@@ -63,9 +67,49 @@ public partial class LauncherWindow : Window
 
     private async void OnAction(object sender, RoutedEventArgs args) => await RunAsync(next);
 
+    private void OnBrowse(object sender, RoutedEventArgs args)
+    {
+        if (busy) return;
+        BrowsePage.Refresh(channel, games);
+        GameList.SelectedIndex = -1;
+        DetailPage.Visibility = Visibility.Collapsed;
+        BrowsePage.Visibility = Visibility.Visible;
+        Reveal(BrowsePage);
+    }
+
+    private void OnBrowseGameChosen(LibraryGame game) => GameList.SelectedItem = game;
+
+    private async void OnUpdates(object sender, RoutedEventArgs args)
+    {
+        if (busy) return;
+        var window = new UpdatesWindow(this, channel.Settings, games);
+        if (window.ShowDialog() != true) return;
+        if (window.RequestedLauncherVersion is { } version)
+        {
+            deferLauncherUpdate = false;
+            acceptedLauncherVersion = version;
+        }
+        // An update requested here installs the game without starting it.
+        var intent = window.RequestedGame == null ? ActionKind.Check : ActionKind.Install;
+        var target = window.RequestedGame ?? lastGame;
+        if (Equals(GameList.SelectedItem, target))
+            await RunAsync(intent);
+        else
+        {
+            selectionIntent = intent;
+            GameList.SelectedItem = target;
+        }
+    }
+
     private async void OnGameSelected(object sender, SelectionChangedEventArgs args)
     {
         if (GameList.SelectedItem is not LibraryGame selected) return;
+        lastGame = selected;
+        var intent = selectionIntent;
+        selectionIntent = ActionKind.Check;
+        BrowsePage.Visibility = Visibility.Collapsed;
+        DetailPage.Visibility = Visibility.Visible;
+        DetailPage.ScrollToTop();
         GameTitle.Text = selected.Title;
         Tagline.Text = selected.Description;
         ArtworkList.ItemsSource = selected.Gallery;
@@ -73,7 +117,7 @@ public partial class LauncherWindow : Window
         if (selected.Gallery is { Length: > 0 }) ArtworkList.SelectedIndex = 0;
         else ShowCover(selected.Thumbnail);
         if (IsLoaded) Reveal(HeroCopy);
-        if (IsLoaded) await RunAsync(ActionKind.Check);
+        if (IsLoaded) await RunAsync(intent);
     }
 
     private void OnArtworkSelected(object sender, SelectionChangedEventArgs args)
@@ -110,7 +154,7 @@ public partial class LauncherWindow : Window
         var drawing = new DrawingGroup();
         using (var context = drawing.Open())
         {
-            context.DrawRectangle((Brush)FindResource("Panel"), null, frame);
+            context.DrawRectangle((Brush)FindResource("Rail"), null, frame);
             context.PushOpacityMask(edge);
             context.DrawImage(coverImage, picture);
             context.Pop();
@@ -173,9 +217,10 @@ public partial class LauncherWindow : Window
         if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
             var hwnd = new WindowInteropHelper(this).Handle;
-            int enabled = 1, rounded = 2;
+            int enabled = 1, rounded = 2, plum = 0x003D2F42;
             DwmSetWindowAttribute(hwnd, 20, ref enabled, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
             DwmSetWindowAttribute(hwnd, 33, ref rounded, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
+            DwmSetWindowAttribute(hwnd, 35, ref plum, sizeof(int)); // DWMWA_CAPTION_COLOR in BGR
         }
     }
 
@@ -263,7 +308,7 @@ public partial class LauncherWindow : Window
     {
         if (busy || GameList.SelectedItem is not LibraryGame selected) return;
         busy = true;
-        GameList.IsEnabled = false;
+        GameList.IsEnabled = BrowseNav.IsEnabled = UpdatesNav.IsEnabled = false;
         var game = new GameInstallation(channel, selected);
         bool checking = true;
         try
@@ -329,7 +374,7 @@ public partial class LauncherWindow : Window
         finally
         {
             busy = false;
-            GameList.IsEnabled = true;
+            GameList.IsEnabled = BrowseNav.IsEnabled = UpdatesNav.IsEnabled = true;
             if (closing) Close();
         }
     }

@@ -1,12 +1,12 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="Ink" Color="#111922"/>
-  <SolidColorBrush x:Key="Rail" Color="#101620"/>
-  <SolidColorBrush x:Key="Panel" Color="#202D39"/>
-  <SolidColorBrush x:Key="Line" Color="#364653"/>
-  <SolidColorBrush x:Key="Text" Color="#F5F7F5"/>
-  <SolidColorBrush x:Key="Muted" Color="#B9C9D2"/>
-  <SolidColorBrush x:Key="Accent" Color="#83E4D3"/>
+  <SolidColorBrush x:Key="Ink" Color="#FBF3E8"/>
+  <SolidColorBrush x:Key="Rail" Color="#422F3D"/>
+  <SolidColorBrush x:Key="Panel" Color="#FFFBF5"/>
+  <SolidColorBrush x:Key="Line" Color="#DCCABA"/>
+  <SolidColorBrush x:Key="Text" Color="#372C34"/>
+  <SolidColorBrush x:Key="Muted" Color="#69565C"/>
+  <SolidColorBrush x:Key="Accent" Color="#885065"/>
 
   <Style x:Key="ScrollRail" TargetType="ScrollBar">
     <Setter Property="Width" Value="13"/>
@@ -15,7 +15,7 @@
         <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
           <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
           <Track.Thumb><Thumb MinHeight="28"><Thumb.Template><ControlTemplate TargetType="Thumb">
-            <Border CornerRadius="4" Margin="3,2" Background="#627785"/>
+            <Border CornerRadius="4" Margin="3,2" Background="#AC9297"/>
           </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
           <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
         </Track>
@@ -26,7 +26,7 @@
   <Style x:Key="GameTile" TargetType="ListBoxItem">
     <Setter Property="Margin" Value="0,0,0,5"/>
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+    <Setter Property="Foreground" Value="#FFF2E5"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
     <Setter Property="Template"><Setter.Value>
@@ -35,12 +35,12 @@
           <ContentPresenter/>
         </Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#253541"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#56404F"/></Trigger>
           <Trigger Property="IsSelected" Value="True">
-            <Setter TargetName="Surface" Property="Background" Value="#203A41"/>
-            <Setter TargetName="Surface" Property="BorderBrush" Value="#3D6569"/>
+            <Setter TargetName="Surface" Property="Background" Value="#654757"/>
+            <Setter TargetName="Surface" Property="BorderBrush" Value="#B9909D"/>
           </Trigger>
-          <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+          <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#F8C9AD"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -56,16 +56,16 @@
           <ContentPresenter/>
         </Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#BFD4DD"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#B27B85"/></Trigger>
           <Trigger Property="IsSelected" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
-          <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="White"/></Trigger>
+          <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#382631"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
   </Style>
 
   <Style x:Key="PrimaryButton" TargetType="Button">
-    <Setter Property="Foreground" Value="#102B30"/>
+    <Setter Property="Foreground" Value="#FFF8F0"/>
     <Setter Property="Background" Value="{StaticResource Accent}"/>
     <Setter Property="MinHeight" Value="50"/><Setter Property="MinWidth" Value="150"/>
     <Setter Property="Padding" Value="23,8"/><Setter Property="FontSize" Value="18"/>
@@ -80,24 +80,61 @@
           </StackPanel>
         </Border>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#A5F1E4"/></Trigger>
-          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#64C9BA"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#734154"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#603548"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="White"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
     </Setter.Value></Setter>
   </Style>
 
+  <Style x:Key="RailButton" TargetType="Button">
+    <Setter Property="Foreground" Value="#FFF2E5"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="MinHeight" Value="44"/>
+    <Setter Property="FontSize" Value="16"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1"
+              CornerRadius="10" Padding="10,5" Margin="0,1">
+        <DockPanel VerticalAlignment="Center">
+          <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#F7C9AA" Margin="0,2,11,0"/>
+          <ContentPresenter/>
+        </DockPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#594252"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#F8C9AD"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.68"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
+  <Style x:Key="CardButton" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Foreground" Value="{StaticResource Text}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="Card" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="2" CornerRadius="18" Padding="12">
+        <ContentPresenter/>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="#BE929B"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Card" Property="Background" Value="#F5E5D9"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
   <Style x:Key="ShortcutCheck" TargetType="CheckBox">
-    <Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Foreground" Value="#FFF2E5"/><Setter Property="Cursor" Value="Hand"/>
     <Setter Property="MinHeight" Value="44"/><Setter Property="FontSize" Value="15"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="CheckBox">
         <Border x:Name="Surface" CornerRadius="7" Padding="5" BorderBrush="Transparent" BorderThickness="1" Background="Transparent">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <Border x:Name="Box" Width="21" Height="21" CornerRadius="5" BorderThickness="1.5" BorderBrush="#9BAEB9" VerticalAlignment="Center">
-              <Path x:Name="Tick" Data="M 3 8 L 6.5 11.5 L 13 4.5" Stroke="#102B30" StrokeThickness="2" StrokeLineJoin="Round" Visibility="Hidden"/>
+            <Border x:Name="Box" Width="21" Height="21" CornerRadius="5" BorderThickness="1.5" BorderBrush="#CFB7C3" VerticalAlignment="Center">
+              <Path x:Name="Tick" Data="M 3 8 L 6.5 11.5 L 13 4.5" Stroke="#FFF8F0" StrokeThickness="2" StrokeLineJoin="Round" Visibility="Hidden"/>
             </Border>
             <TextBlock Grid.Column="1" Margin="9,0,0,0" Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </Grid>
@@ -108,8 +145,8 @@
             <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
             <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
           </Trigger>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#24323E"/></Trigger>
-          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#56404F"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#F8C9AD"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Surface" Property="Opacity" Value="0.75"/></Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>

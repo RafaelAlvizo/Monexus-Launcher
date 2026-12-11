@@ -34,9 +34,11 @@ internal sealed class Channel : IUpdateSource, IDisposable
     private readonly string? folder;
     private readonly CancellationToken closing;
     internal string GameDirectory { get; }
+    internal ChannelSettings Settings { get; }
 
     internal Channel(ChannelSettings settings, CancellationToken closing, HttpClient? client = null)
     {
+        Settings = settings;
         this.closing = closing;
         this.client = client ?? Http;
         if (Path.IsPathFullyQualified(settings.Location) && Path.GetPathRoot(settings.Location)?.Length == 3)

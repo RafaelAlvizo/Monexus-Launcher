@@ -6,6 +6,10 @@ El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El i
 
 Monexus Launcher muestra los títulos disponibles en **Game library**. Al seleccionar un juego aparecen su portada, el estado de su instalación y el botón correspondiente. La primera entrega de la biblioteca (`1.1.0`) incluye Sidney Harbour. Conserva el acceso «Sidney Harbour» en Windows y reconoce la build ya instalada por la beta `1.0.5`.
 
+Desde la versión `1.3.0`, **Browse games** muestra las portadas y el estado de instalación de cada juego. **Installed only** filtra el catálogo a los juegos instalados en esta PC. Selecciona **View game** para abrir la ficha y usar **Install Game** o **Play**.
+
+Abre **Updates** para comprobar el launcher y cada juego instalado. **Check again** repite la consulta si falla la conexión. Si elegiste **Later** al abrir el launcher, puedes volver a **Updates → Update launcher** en la misma sesión. **Update game** en esta ventana instala la actualización y deja el juego listo para abrirlo cuando quieras.
+
 Para añadir un título, incorpora una entrada a `Launcher/games.json` con ID único, nombre, descripción, ejecutable de Windows en la raíz del paquete y los archivos adicionales que requiere para arrancar. Dale un nombre de manifiesto y un prefijo de paquete exclusivos. Si tiene portada, inclúyela como recurso de WPF en el proyecto. Un título sin portada usa el fondo de la biblioteca. Cada juego nuevo se instala bajo `%LOCALAPPDATA%\Monexus\Games\<id>`; Sidney Harbour conserva su ruta original.
 
 Empaqueta el directorio de distribución del nuevo juego con `Tools/Pack-Game.ps1 -GameId $id -BuildDir $build -ReleaseVersion $version -ChannelDir $channel -ManifestThumbprint $key.Thumbprint`. Publica el ZIP en una release de GitHub, añade su ruta a `site/vercel.json` y copia su manifiesto firmado a `site/beta`. Distribuye el catálogo ampliado en una actualización del launcher. Las futuras actualizaciones de ese juego solo requieren un ZIP versionado con su manifiesto. El empaquetado de Sidney Harbour sigue comprobando su procedencia de Unity.

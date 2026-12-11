@@ -1,11 +1,11 @@
 <Window x:Class="SidneyHarbour.LauncherUpdateDialog" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:ClassModifier="internal" Title="Monexus Launcher update"
         Width="470" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
-        ShowInTaskbar="False" Background="#111922" Foreground="#F5F7F5" FontFamily="Segoe UI"
+        ShowInTaskbar="False" Background="#FBF3E8" Foreground="#372C34" FontFamily="Segoe UI"
         UseLayoutRounding="True" AutomationProperties.AutomationId="LauncherUpdateDialog">
   <Window.Resources><ResourceDictionary Source="LauncherTheme.xaml"/></Window.Resources>
   <StackPanel Margin="26,22,26,24">
-    <TextBlock Text="New version available" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"/>
+    <TextBlock Text="New version available" FontFamily="Georgia" FontSize="29" TextWrapping="Wrap"/>
     <TextBlock x:Name="VersionNotice" FontSize="17" Foreground="{StaticResource Muted}" Margin="0,10,0,0" TextWrapping="Wrap"/>
     <TextBlock Text="The launcher will restart after the update." FontSize="16" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
     <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
@@ -17,8 +17,8 @@
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#334653"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="White"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#F3E1D5"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#885065"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate></Button.Template>
       </Button>
