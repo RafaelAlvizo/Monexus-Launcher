@@ -31,6 +31,11 @@
       "permanent": false
     },
     {
+      "source": "/beta/SidneyHarbour-0.4.4.zip",
+      "destination": "https://github.com/RafaelAlvizo/Monexus-Launcher/releases/download/game-beta-0.4.4/SidneyHarbour-0.4.4.zip",
+      "permanent": false
+    },
+    {
       "source": "/beta/SidneyHarbour-0.4.3.zip",
       "destination": "https://github.com/RafaelAlvizo/Monexus-Launcher/releases/download/game-beta-0.4.3/SidneyHarbour-0.4.3.zip",
       "permanent": false
