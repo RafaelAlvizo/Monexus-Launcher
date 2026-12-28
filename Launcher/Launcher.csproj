@@ -17,8 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Velopack" Version="[1.2.161]" />
-    <Resource Include="Assets/harbour.jpg" />
-    <Resource Include="Assets/lighthouse.jpg" />
+    <Resource Include="Assets/*.jpg;Assets/*.png;Assets/*.ttf;Assets/*-OFL.txt" />
     <EmbeddedResource Include="games.json" LogicalName="Monexus.Games.json" />
     <InternalsVisibleTo Include="ChannelChecks" />
   </ItemGroup>

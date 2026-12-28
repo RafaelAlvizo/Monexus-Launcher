@@ -9,6 +9,7 @@ namespace SidneyHarbour;
 
 internal sealed record ActiveGame(string Version, string SHA256, string Folder);
 internal sealed record InstallProgress(string Message, int? Percent = null);
+internal enum GameState { NotInstalled, UpdateRequired, Current }
 
 internal sealed class GameInstallation(Channel channel, LibraryGame game)
 {
@@ -29,15 +30,21 @@ internal sealed class GameInstallation(Channel channel, LibraryGame game)
     private bool Complete(string folder) => File.Exists(Path.Combine(folder, Player)) &&
         game.RequiredFiles.All(name => File.Exists(Path.Combine(folder, name)));
 
-    internal bool IsCurrent(GameRelease required)
+    internal bool IsCurrent(GameRelease required) => StateFor(required) == GameState.Current;
+
+    internal GameState StateFor(GameRelease required)
     {
         var active = Active();
-        if (active == null) return false;
+        if (active == null) return GameState.NotInstalled;
         int comparison = Version.Parse(active.Version).CompareTo(Version.Parse(required.Version));
         if (comparison > 0 || (comparison == 0 && !required.SHA256.Equals(active.SHA256, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidDataException("The channel returned an older or conflicting release.");
-        return comparison == 0 && Complete(Path.Combine(Versions, active.Folder));
+        return comparison == 0 && Complete(Path.Combine(Versions, active.Folder))
+            ? GameState.Current : GameState.UpdateRequired;
     }
+
+    internal static long RequiredSpace(GameRelease release) =>
+        checked(release.Size + release.InstalledSize + 64L * 1024 * 1024);
 
     internal async Task InstallAsync(GameRelease release, IProgress<InstallProgress> progress, CancellationToken token)
     {
@@ -49,7 +56,7 @@ internal sealed class GameInstallation(Channel channel, LibraryGame game)
         Directory.CreateDirectory(unpacked);
         try
         {
-            long needed = checked(release.Size + release.InstalledSize + 64L * 1024 * 1024);
+            long needed = RequiredSpace(release);
             if (new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace < needed)
                 throw new LowSpaceException($"You need {Math.Ceiling(needed / 1073741824d):0} GB free on {Path.GetPathRoot(Root)}. Free some space, then choose Retry.");
             string package = Path.Combine(staging, "download.zip");

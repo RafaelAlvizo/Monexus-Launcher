@@ -51,6 +51,32 @@ if (await remote.RequiredGameAsync(harbour) != release) throw new Exception("HTT
 var root = Directory.CreateTempSubdirectory("sidney-channel-check-");
 try
 {
+    var profileFile = Path.Combine(root.FullName, "profile.json");
+    if (PlayerProfile.Load(profileFile) != null) throw new Exception("Unexpected player on first launch.");
+    File.WriteAllText(profileFile, """{"remember":true,"profile":{"nametag":"Harbour","motto":"Hello","stats":{"day":7,"friends":3,"houses":1}}}""");
+    if (PlayerProfile.Load(profileFile) is not { Nametag: "Harbour", Motto: "Hello", StatsSnapshot: { Day: 7, Friends: 3, Houses: 1 } })
+        throw new Exception("Could not load the remembered player.");
+    File.WriteAllText(profileFile, """{"remember":false,"profile":{"nametag":"Harbour"}}""");
+    if (PlayerProfile.Load(profileFile) != null) throw new Exception("Signed-out player visible.");
+    File.WriteAllText(profileFile, "{");
+    if (PlayerProfile.Load(profileFile) != null) throw new Exception("Partial profile should be ignored.");
+    Console.WriteLine("PASS: remembered profile, guest, signed out and incomplete profile.");
+
+    var shortcut = new DesktopShortcut(root.FullName);
+    shortcut.Set(true);
+    if (!shortcut.IsPresent()) throw new Exception("Desktop shortcut was not created.");
+    shortcut.Set(false);
+    if (shortcut.IsPresent()) throw new Exception("Desktop shortcut was not removed.");
+    string occupied = Path.Combine(root.FullName, "Sidney Harbour.lnk");
+    using (var link = new Velopack.Windows.ShellLink { Target = Environment.SystemDirectory + @"\notepad.exe" })
+        link.Save(occupied);
+    var original = File.ReadAllBytes(occupied);
+    shortcut.Set(false);
+    try { shortcut.Set(true); throw new Exception("Shortcut name conflict was ignored."); }
+    catch (IOException) { }
+    if (!File.ReadAllBytes(occupied).SequenceEqual(original)) throw new Exception("Unrelated shortcut was changed.");
+    Console.WriteLine("PASS: created and removed a shortcut in an isolated folder, preserving an unrelated shortcut.");
+
     string partial = Path.Combine(root.FullName, "package.part");
     Task Download() => remote.DownloadAsync(release.FileName, partial, release.Size, release.SHA256, _ => { }, default);
     try { await Download(); throw new Exception("Accepted a truncated response."); }
@@ -63,10 +89,14 @@ try
     string localGame = Path.Combine(root.FullName, "game");
     using var local = new Channel(new(root.FullName, publicKey, localGame), default);
     var game = new GameInstallation(local, harbour);
+    if (game.StateFor(release) != GameState.NotInstalled) throw new Exception("Unexpected game on first launch.");
+    if (GameInstallation.RequiredSpace(release) != release.Size + release.InstalledSize + 64L * 1024 * 1024)
+        throw new Exception("Incorrect free space requirement.");
     var active = new ActiveGame("1.0.0", digest, "build-" + Guid.NewGuid().ToString("N"));
     Directory.CreateDirectory(localGame);
     string pointer = Path.Combine(localGame, "active.json");
     File.WriteAllBytes(pointer, JsonSerializer.SerializeToUtf8Bytes(active));
+    if (game.StateFor(release) != GameState.UpdateRequired) throw new Exception("Update required state missing.");
     try
     {
         await game.InstallAsync(release with { InstalledSize = long.MaxValue / 2 }, new Progress<InstallProgress>(), default);

@@ -1,0 +1,92 @@
+<UserControl x:Class="SidneyHarbour.HarbourNews" x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="White" FontFamily="{DynamicResource Body}" FontSize="16" FontWeight="Medium"
+             SizeChanged="OnSizeChanged">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="LauncherTheme.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Heading" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="32"/>
+        <Setter Property="LineHeight" Value="40"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+      <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Heading}">
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="LineHeight" Value="32"/>
+        <Setter Property="Margin" Value="0,40,0,12"/>
+      </Style>
+      <Style x:Key="Copy" TargetType="TextBlock">
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+      <Style x:Key="Note" TargetType="ContentControl">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContentControl">
+          <DockPanel>
+            <TextBlock Style="{StaticResource Copy}" Text="•" Width="24" TextAlignment="Center"/>
+            <TextBlock Style="{StaticResource Copy}" Text="{TemplateBinding Content}"/>
+          </DockPanel>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+
+  <StackPanel>
+    <Grid x:Name="Feature" Margin="40,0,40,48">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="528*"/><ColumnDefinition Width="580*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border x:Name="FeatureCopy" Background="{StaticResource Rail}" CornerRadius="40,0,0,40" MinHeight="344">
+        <Border Background="{StaticResource Fabric}" CornerRadius="{Binding CornerRadius, ElementName=FeatureCopy}">
+          <StackPanel Margin="48,32" VerticalAlignment="Center">
+            <TextBlock Text="In Game" FontWeight="Bold" Foreground="#A3C5F0" Style="{StaticResource Copy}"/>
+            <TextBlock Style="{StaticResource Heading}" Margin="0,8,0,24">Discover the world of<LineBreak/>Sidney Harbour!</TextBlock>
+            <TextBlock Text="Inspired by the books of Thea Dueck" Style="{StaticResource Copy}"/>
+          </StackPanel>
+        </Border>
+      </Border>
+      <Border x:Name="PropertyImage" Grid.Column="1" CornerRadius="0,40,40,0" AutomationProperties.Name="Seaside Properties">
+        <Border.Background><ImageBrush ImageSource="Assets/SeasideProperties.png" Stretch="UniformToFill"/></Border.Background>
+      </Border>
+    </Grid>
+
+    <Grid x:Name="PatchHeader" MinHeight="172" Background="{StaticResource Tile}" ClipToBounds="True">
+      <Border Margin="-24">
+        <Border.Background><ImageBrush ImageSource="Assets/Stitchery.png" Stretch="UniformToFill" AlignmentY="Bottom"/></Border.Background>
+        <Border.Effect><BlurEffect Radius="18"/></Border.Effect>
+      </Border>
+      <Border Background="#C3112947"/>
+      <StackPanel VerticalAlignment="Center" Margin="16,24">
+        <TextBlock Style="{StaticResource Heading}" TextAlignment="Center">Patch 0.4.5 Notes<LineBreak/>Sidney Harbour</TextBlock>
+        <TextBlock Text="Game Updates  |  Monexus  |  12/28/2026" FontWeight="Bold" Style="{StaticResource Copy}" TextAlignment="Center" Margin="0,24,0,0"/>
+      </StackPanel>
+    </Grid>
+    <Border Background="{StaticResource Rail}">
+      <Border Background="{StaticResource Fabric}" Padding="32,40,32,80">
+        <StackPanel>
+          <TextBlock Style="{StaticResource Copy}" MaxWidth="560" Margin="0,0,0,40"
+                     Text="Summer’s tour now points out daily quests and Thea Dueck’s designs at the Stitchery. We’ve also changed how you furnish your home. Play Together is temporarily unavailable, but you can still explore Sidney Harbour in Single Player."/>
+          <Border x:Name="Stitchery" CornerRadius="40" MaxWidth="706" Height="282" AutomationProperties.Name="The Stitchery">
+            <Border.Background><ImageBrush ImageSource="Assets/Stitchery.png" Stretch="UniformToFill"/></Border.Background>
+          </Border>
+          <StackPanel MaxWidth="560">
+            <TextBlock Text="What’s New?" Style="{StaticResource Section}"/>
+            <TextBlock Style="{StaticResource Copy}" Margin="0,0,0,16">On your first visit after this update, <Bold>your furniture resets.</Bold> Each house starts with a bed, a wardrobe, a TV and a chore board. This replaces placed and stored furniture, including pieces you bought. You keep your house, paint, garden and coins.</TextBlock>
+            <ContentControl Style="{StaticResource Note}" Content="Follow Summer to find the Map, Quest and Phone buttons."/>
+            <ContentControl Style="{StaticResource Note}" Content="Visit the Stitchery to explore Thea Dueck’s patterns and courses from The Victoria Sampler."/>
+            <ContentControl Style="{StaticResource Note}" Content="Check the Quests window for new Home Tasks and Town Tasks each day."/>
+            <TextBlock Text="Fixed" Style="{StaticResource Section}"/>
+            <TextBlock Style="{StaticResource Copy}" Margin="0,0,0,16">When you switch house models, the essentials now move to the right rooms. The bed and wardrobe go in the bedroom. You’ll find the TV in the living room and the chore board on the wall.</TextBlock>
+            <ContentControl Style="{StaticResource Note}" Content="Decorate now shows only furniture in your bag. Placing a piece takes it out of the bag."/>
+            <ContentControl Style="{StaticResource Note}" Content="The tutorial now highlights the Bank pin and shows how to move around Town View."/>
+            <ContentControl Style="{StaticResource Note}" Content="At the Stitchery, Summer’s tour keeps unrelated markers out of the way while you explore the two workshop links."/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </StackPanel>
+</UserControl>

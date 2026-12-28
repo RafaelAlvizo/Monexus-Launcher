@@ -5,7 +5,7 @@
     "Description": "Your seaside town, online.",
     "Artwork": "Assets/harbour.jpg",
     "Gallery": [
-      { "Title": "Harbour at sunset", "File": "Assets/harbour.jpg" },
+      { "Title": "Harbour at sunset", "File": "Assets/Sunset.png" },
       { "Title": "Lighthouse cove", "File": "Assets/lighthouse.jpg" }
     ],
     "Executable": "SidneyHarbor.exe",

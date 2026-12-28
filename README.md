@@ -4,11 +4,13 @@ El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El i
 
 ## Biblioteca de juegos
 
-Monexus Launcher muestra los títulos disponibles en **Game library**. Al seleccionar un juego aparecen su portada, el estado de su instalación y el botón correspondiente. La primera entrega de la biblioteca (`1.1.0`) incluye Sidney Harbour. Conserva el acceso «Sidney Harbour» en Windows y reconoce la build ya instalada por la beta `1.0.5`.
+El launcher abre la ficha de **Sidney Harbour**. Pulsa **Sidney** en la barra lateral para volver al inicio de la ficha. El logotipo del juego permite cambiar la portada. **Books** y **Settings** muestran **Coming soon**.
 
-Desde la versión `1.3.0`, **Browse games** muestra las portadas y el estado de instalación de cada juego. **Installed only** filtra el catálogo a los juegos instalados en esta PC. Selecciona **View game** para abrir la ficha y usar **Install Game** o **Play**.
+Pulsa **SH** para abrir **Browse games**. **Installed only** filtra el catálogo por los juegos instalados en esta PC. Selecciona **View game** para abrir la ficha y usar **Install Game** o **Play**. Si hay una actualización obligatoria, **Play** la instala antes de abrir el juego.
 
-Abre **Updates** para comprobar el launcher y cada juego instalado. **Check again** repite la consulta si falla la conexión. Si elegiste **Later** al abrir el launcher, puedes volver a **Updates → Update launcher** en la misma sesión. **Update game** en esta ventana instala la actualización y deja el juego listo para abrirlo cuando quieras.
+En **Game Options → Check for Updates** puedes comprobar el launcher, el título seleccionado y los demás juegos instalados. **Check again** repite la consulta si falla la conexión. Si elegiste **Later** al abrir el launcher, puedes usar **Update launcher** en esta ventana. **Update game** instala la actualización sin abrir el juego.
+
+La insignia de perfil muestra el nombre guardado por el juego en esta PC o **Guest**. **See What’s New** lleva a las notas de la versión. El artículo se incluye en `Launcher/HarbourNews.xaml` y se distribuye con el launcher. Los datos de la descarga y el espacio necesario se calculan a partir del manifiesto firmado de cada juego.
 
 Para añadir un título, incorpora una entrada a `Launcher/games.json` con ID único, nombre, descripción, ejecutable de Windows en la raíz del paquete y los archivos adicionales que requiere para arrancar. Dale un nombre de manifiesto y un prefijo de paquete exclusivos. Si tiene portada, inclúyela como recurso de WPF en el proyecto. Un título sin portada usa el fondo de la biblioteca. Cada juego nuevo se instala bajo `%LOCALAPPDATA%\Monexus\Games\<id>`; Sidney Harbour conserva su ruta original.
 
@@ -20,7 +22,7 @@ La rama de origen del juego es `SidneyHarbourMain` en `RafaelAlvizo/SidneyHarbou
 
 1. El equipo integra los cambios del juego en `SidneyHarbourMain`. Cuando decide lanzar una versión, sincroniza el checkout de release y genera la build de Windows con el script de Unity.
 2. `Pack-Game.ps1 -GameRepo` comprueba la rama local, el commit actual de esa rama en GitHub y los registros `built-from.txt` y `version.txt` de la build. Guarda el repositorio, la rama, el SHA completo y la versión en el campo `Source` del manifiesto firmado.
-3. El responsable de la release publica el ZIP y después `game.json` en el canal HTTPS configurado en el instalador. Esta publicación es el paso que ofrece **Update Game** al jugador. Cada merge puede probarse antes de distribuirlo.
+3. El responsable de la release publica el ZIP y después `game.json` en el canal HTTPS configurado en el instalador. Esta publicación activa el aviso **Update Required to Play**. Cada merge puede probarse antes de distribuirlo.
 4. Para cambiar la aplicación del launcher, incrementa su versión en `Pack-Launcher.ps1` y publica el NUPKG y `launcher.json`. Velopack aplica esa actualización por separado.
 
 Para verificar la procedencia de una build existente, ejecuta desde la raíz de este proyecto:
@@ -49,7 +51,7 @@ $gameRoot = Join-Path $demo 'player'
 Invoke-Item "$demo\site\index.html"
 ```
 
-Selecciona **Download the launcher** y abre `SidneyHarbourSetup.exe` desde las descargas del navegador. Windows registra **Sidney Harbour** como aplicación del usuario y crea la entrada de Inicio. El launcher se abre al terminar. La casilla **Add a desktop shortcut** permite añadir o quitar el acceso del escritorio. Selecciona **Install Game**, espera a que aparezca **Play** y pulsa ese botón para entrar. En aperturas posteriores, usa el mismo acceso de Inicio o del escritorio. Las ediciones local y pública tienen identificadores de instalación distintos y utilizan el mismo nombre de acceso directo.
+Selecciona **Download the launcher** y abre `SidneyHarbourSetup.exe` desde las descargas del navegador. Windows registra **Sidney Harbour** como aplicación del usuario y crea la entrada de Inicio. El launcher se abre al terminar. En **Game Options** puedes añadir o quitar el acceso directo con **Add Desktop Shortcut** o **Remove Desktop Shortcut**. Selecciona **Install Game**, espera a que aparezca **Play** y pulsa ese botón para entrar. En aperturas posteriores, usa el mismo acceso de Inicio o del escritorio. Las ediciones local y pública tienen identificadores de instalación distintos y utilizan el mismo nombre de acceso directo.
 
 El instalador está en `$demo\site\downloads\SidneyHarbourSetup.exe`. El sitio estático listo para servir está en `$demo\site`. Sus fuentes están en `site`. La compilación local guarda la ruta absoluta del canal de prueba. Mantén ese canal en su ubicación durante las pruebas. El parámetro opcional `-LocalGameDirectory` permite instalar el juego de prueba en D:.
 
@@ -69,7 +71,7 @@ if ($LASTEXITCODE) { throw 'La build de Unity falló.' }
 .\Tools\Pack-Game.ps1 -GameRepo $unity -ChannelDir $channel
 ```
 
-Pulsa **Update Game**. Si A sigue abierta, el launcher espera a que la cierres antes de activar B. Después abre B desde su carpeta de instalación. Para comprobarlo, lee `$gameRoot\active.json` y el `version.txt` de la carpeta indicada bajo `versions`. Una comprobación adicional al pulsar **Play** detecta las publicaciones realizadas mientras el launcher estaba abierto.
+Pulsa **Play**. Si A sigue abierta, el launcher espera a que la cierres antes de activar B. Después abre B desde su carpeta de instalación. Para comprobarlo, lee `$gameRoot\active.json` y el `version.txt` de la carpeta indicada bajo `versions`. Una comprobación adicional al pulsar **Play** detecta las publicaciones realizadas mientras el launcher estaba abierto.
 
 Para probar una actualización **del launcher**, usa el mismo canal, clave y directorio de juego. Cierra el launcher, empaqueta una versión superior y abre el acceso directo. Desde la versión `1.2.1`, aparece **New version available** con el número de la versión disponible. **Update now** descarga la actualización verificada y reinicia el launcher. **Later** vuelve a la biblioteca y aplaza el aviso hasta la próxima apertura. Las actualizaciones obligatorias de cada juego se siguen comprobando antes de jugar. Las instalaciones anteriores a `1.2.1` reciben el cambio con su actualizador automático.
 
