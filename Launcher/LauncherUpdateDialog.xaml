@@ -5,11 +5,11 @@
         UseLayoutRounding="True" AutomationProperties.AutomationId="LauncherUpdateDialog">
   <Window.Resources><ResourceDictionary Source="LauncherTheme.xaml"/></Window.Resources>
   <StackPanel Margin="26,22,26,24">
-    <TextBlock Text="New version available" FontFamily="{StaticResource Display}" FontSize="29" TextWrapping="Wrap"/>
+    <TextBlock Text="{DynamicResource UpdateTitle}" FontFamily="{StaticResource Display}" FontSize="29" TextWrapping="Wrap"/>
     <TextBlock x:Name="VersionNotice" FontSize="17" Foreground="{StaticResource Muted}" Margin="0,10,0,0" TextWrapping="Wrap"/>
-    <TextBlock Text="The launcher will restart after the update." FontSize="16" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+    <TextBlock Text="{DynamicResource RestartLabel}" FontSize="16" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
     <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
-      <Button Content="Later" IsCancel="True" MinWidth="94" Margin="0,0,10,0"
+      <Button Content="{DynamicResource LaterLabel}" IsCancel="True" MinWidth="94" Margin="0,0,10,0"
               AutomationProperties.AutomationId="DeferLauncherUpdate" FontSize="17" MinHeight="50" Cursor="Hand"
               Background="{StaticResource Panel}" Foreground="{StaticResource Text}" BorderBrush="{StaticResource Line}">
         <Button.Template><ControlTemplate TargetType="Button">
@@ -22,7 +22,7 @@
           </ControlTemplate.Triggers>
         </ControlTemplate></Button.Template>
       </Button>
-      <Button x:Name="UpdateNow" Content="Update now" Tag="{StaticResource UpdateIcon}" IsDefault="True" Style="{StaticResource PrimaryButton}"
+      <Button x:Name="UpdateNow" Content="{DynamicResource UpdateNowLabel}" Tag="{StaticResource UpdateIcon}" IsDefault="True" Style="{StaticResource PrimaryButton}"
               Click="OnUpdateNow" AutomationProperties.AutomationId="AcceptLauncherUpdate"/>
     </WrapPanel>
   </StackPanel>

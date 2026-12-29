@@ -4,7 +4,15 @@ El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El i
 
 ## Biblioteca de juegos
 
-El launcher abre la ficha de **Sidney Harbour**. Pulsa **Sidney** en la barra lateral para volver al inicio de la ficha. El logotipo del juego permite cambiar la portada. **Books** y **Settings** muestran **Coming soon**.
+El launcher abre la ficha de **Sidney Harbour**. Pulsa **Sidney** en la barra lateral para volver al inicio de la ficha. El logotipo del juego permite cambiar la portada. **Play** muestra **Starting game** y bloquea los clics repetidos mientras se abre el juego.
+
+En **Books** puedes explorar los libros de Thea Dueck en orden de lectura, el paquete de los tres primeros y las ediciones en español. Los enlaces de compras, patrones y autora se abren en el navegador. El botón de perfil comparte la sesión de Sidney Harbour. El registro de cuentas se hace dentro del juego.
+
+**Settings** guarda el idioma del launcher, el comportamiento al jugar, las actualizaciones y la carpeta de Sidney Harbour en `launcher-settings.json` junto a `launcher.lock`. **Open when Windows starts** controla un acceso directo en la carpeta Inicio del usuario de Windows. Por defecto está desactivado. **Hide Launcher** oculta la ventana cuando aparece el juego y la recupera al salir. **Keep Open** la mantiene visible.
+
+**Update Automatically** viene activado. Al abrir el launcher, se comprueba si existe una nueva versión del launcher y se actualiza el juego instalado si está cerrado. La actualización del launcher sigue pidiendo confirmación antes de reiniciar. Puedes desactivar esta opción y usar **Check for Updates** en Settings. **Play** siempre comprueba la versión obligatoria.
+
+En **Install Folder → Change** elige una carpeta local vacía para copiar la versión activa de Sidney Harbour. La instalación original se conserva y puedes volver a seleccionarla. Si eliges una carpeta de instalación anterior, se comprueba su versión antes de jugar.
 
 Pulsa **SH** para abrir **Browse games**. **Installed only** filtra el catálogo por los juegos instalados en esta PC. Selecciona **View game** para abrir la ficha y usar **Install Game** o **Play**. Si hay una actualización obligatoria, **Play** la instala antes de abrir el juego.
 

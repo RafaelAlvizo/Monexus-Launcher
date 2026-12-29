@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using static SidneyHarbour.Ui;
+
 namespace SidneyHarbour;
 
 internal static class HarbourAccount
@@ -27,7 +29,7 @@ internal static class HarbourAccount
         string path, HttpClient? client = null)
     {
         var key = ApiKey();
-        if (string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("This build has no sign-in configuration. You can still sign in inside the game.");
+        if (string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException(T("This build has no sign-in configuration. You can still sign in inside the game.", "Esta versión no tiene acceso configurado. Puedes iniciar sesión en el juego."));
         var endpoint = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + Uri.EscapeDataString(key);
         using var response = await (client ?? Client).PostAsJsonAsync(endpoint,
             new { email = email.Trim(), password, returnSecureToken = true }, cancel);
@@ -37,10 +39,10 @@ internal static class HarbourAccount
             string? error = (string?)result?["error"]?["message"];
             throw new InvalidOperationException(error switch
             {
-                "USER_DISABLED" => "This account has been disabled.",
-                "INVALID_LOGIN_CREDENTIALS" or "INVALID_PASSWORD" or "EMAIL_NOT_FOUND" or "INVALID_EMAIL" => "Check your email and password and try again.",
-                _ when error?.StartsWith("TOO_MANY_ATTEMPTS") == true => "Too many attempts. Please try again later.",
-                _ => "Could not sign in. Try again later or sign in inside the game."
+                "USER_DISABLED" => T("This account has been disabled.", "Esta cuenta está deshabilitada."),
+                "INVALID_LOGIN_CREDENTIALS" or "INVALID_PASSWORD" or "EMAIL_NOT_FOUND" or "INVALID_EMAIL" => T("Check your email and password and try again.", "Verifica tu correo y contraseña e inténtalo de nuevo."),
+                _ when error?.StartsWith("TOO_MANY_ATTEMPTS") == true => T("Too many attempts. Please try again later.", "Demasiados intentos. Inténtalo más tarde."),
+                _ => T("Could not sign in. Try again later or sign in inside the game.", "Inténtalo más tarde o inicia sesión en el juego.")
             });
         }
         var token = (string?)result?["refreshToken"];

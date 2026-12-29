@@ -1,11 +1,16 @@
 using System.Windows;
 using System.Windows.Controls;
 
+using static SidneyHarbour.Ui;
+
 namespace SidneyHarbour;
 
 internal partial class BrowseGames : UserControl
 {
-    private sealed record Entry(LibraryGame Game, Uri? Art, string Status, bool Installed);
+    private sealed record Entry(LibraryGame Game, Uri? Art, string Status, bool Installed)
+    {
+        public string Description => Game.Id == LibraryGame.HarbourId ? T(Game.Description, "Tu pueblo junto al mar, en línea.") : Game.Description;
+    }
     private Entry[] entries = [];
     internal event Action<LibraryGame>? GameChosen;
 
@@ -19,12 +24,12 @@ internal partial class BrowseGames : UserControl
             try
             {
                 bool installed = new GameInstallation(channel, game).Active() != null;
-                return new Entry(game, art, installed ? "Installed" : "Available to install", installed);
+                return new Entry(game, art, installed ? T("Installed", "Instalado") : T("Available to install", "Disponible para instalar"), installed);
             }
             catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or
                 System.Text.Json.JsonException or UnauthorizedAccessException)
             {
-                return new Entry(game, art, "Installation needs attention", true);
+                return new Entry(game, art, T("Installation needs attention", "Revisa la instalación"), true);
             }
         }).ToArray();
         ApplyFilter();
@@ -39,7 +44,7 @@ internal partial class BrowseGames : UserControl
     {
         var shown = InstalledOnly.IsChecked == true ? entries.Where(x => x.Installed).ToArray() : entries;
         Catalog.ItemsSource = shown;
-        ResultCount.Text = shown.Length == 1 ? "1 game" : $"{shown.Length} games";
+        ResultCount.Text = shown.Length == 1 ? T("1 game", "1 juego") : T($"{shown.Length} games", $"{shown.Length} juegos");
         Empty.Visibility = shown.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

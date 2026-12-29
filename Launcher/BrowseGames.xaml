@@ -7,10 +7,10 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource ScrollRail}"/></ScrollViewer.Resources>
     <StackPanel Margin="30,23,30,22">
-      <TextBlock Text="Browse games" FontFamily="{StaticResource Display}" FontSize="34" TextWrapping="Wrap"/>
+      <TextBlock Text="{DynamicResource BrowseLabel}" FontFamily="{StaticResource Display}" FontSize="34" TextWrapping="Wrap"/>
       <DockPanel Margin="1,19,1,12">
         <CheckBox x:Name="InstalledOnly" DockPanel.Dock="Right" VerticalContentAlignment="Center" Padding="5,0"
-                  Content="Installed only" MinHeight="40" FontSize="16" Foreground="{StaticResource Text}"
+                  Content="{DynamicResource FilterLabel}" MinHeight="40" FontSize="16" Foreground="{StaticResource Text}"
                   Cursor="Hand" Checked="OnFilterChanged" Unchecked="OnFilterChanged" AutomationProperties.AutomationId="InstalledOnly"/>
         <TextBlock x:Name="ResultCount" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
                    Foreground="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"/>
@@ -36,8 +36,8 @@
                   <TextBlock Text="{Binding Status}" FontSize="14" FontWeight="SemiBold" Foreground="#2D4361" TextWrapping="Wrap"/>
                 </Border>
                 <TextBlock Text="{Binding Game.Title}" FontFamily="{StaticResource Display}" FontSize="33" Margin="0,12,0,4" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding Game.Description}" Foreground="{StaticResource Muted}" FontSize="17" TextWrapping="Wrap"/>
-                <TextBlock Text="View game   →" FontSize="17" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="0,18,0,0"/>
+                <TextBlock Text="{Binding Description}" Foreground="{StaticResource Muted}" FontSize="17" TextWrapping="Wrap"/>
+                <TextBlock Text="{DynamicResource ViewLabel}" FontSize="17" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="0,18,0,0"/>
               </StackPanel>
             </Grid>
           </Button>
@@ -53,7 +53,7 @@
           </DataTemplate.Triggers>
         </DataTemplate></ItemsControl.ItemTemplate>
       </local:CardList>
-      <TextBlock x:Name="Empty" Text="No games installed yet. Clear Installed only to see the games you can download."
+      <TextBlock x:Name="Empty" Text="{DynamicResource EmptyLabel}"
                  Visibility="Collapsed" FontSize="17" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
     </StackPanel>
   </ScrollViewer>

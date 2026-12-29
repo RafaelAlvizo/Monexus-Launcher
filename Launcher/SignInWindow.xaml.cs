@@ -1,5 +1,7 @@
 using System.Windows;
 
+using static SidneyHarbour.Ui;
+
 namespace SidneyHarbour;
 
 public partial class SignInWindow : Window
@@ -18,11 +20,11 @@ public partial class SignInWindow : Window
         if (!Submit.IsEnabled) return;
         if (string.IsNullOrWhiteSpace(Email.Text) || Secret.Password.Length == 0)
         {
-            Error.Text = "Enter your email and password.";
+            Error.Text = T("Enter your email and password.", "Ingresa tu correo y contraseña.");
             return;
         }
         Error.Text = "";
-        Submit.Content = "Signing in…";
+        Submit.Content = T("Signing in…", "Iniciando sesión…");
         Submit.IsEnabled = Email.IsEnabled = Secret.IsEnabled = false;
         try
         {
@@ -30,11 +32,11 @@ public partial class SignInWindow : Window
             if (!lifetime.IsCancellationRequested) DialogResult = true;
         }
         catch (InvalidOperationException ex) { Error.Text = ex.Message; }
-        catch (Exception) { Error.Text = "Sign-in failed. Check your connection or sign in inside the game."; }
+        catch (Exception) { Error.Text = T("Sign-in failed. Check your connection or sign in inside the game.", "Revisa tu conexión o inicia sesión dentro del juego."); }
         finally
         {
             Secret.Clear();
-            Submit.Content = "Sign in";
+            Submit.Content = T("Sign in", "Iniciar sesión");
             Submit.IsEnabled = Email.IsEnabled = Secret.IsEnabled = true;
         }
     }

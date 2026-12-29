@@ -146,6 +146,51 @@ try
     try { await local.RequiredGameAsync(harbour); throw new Exception("Accepted a different game's manifest."); }
     catch (CryptographicException) { }
     Console.WriteLine("PASS: two library entries, isolated install and update, legacy game preserved, cross-title manifest rejected.");
+
+    if (local.Preferences != new LauncherPreferences()) throw new Exception("Unexpected preference defaults.");
+    local.SavePreferences(new(Spanish: true, HideOnPlay: false, AutomaticUpdates: false));
+    var beforeCopy = local.Preferences;
+    var source = Path.Combine(localGame, "versions", active.Folder);
+    foreach (string file in harbour.RequiredFiles.Append(harbour.Executable))
+    {
+        var path = Path.Combine(source, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, body);
+    }
+    string destination = root.CreateSubdirectory("new install").FullName;
+    string unrelated = Path.Combine(destination, "important.txt");
+    File.WriteAllText(unrelated, "preserve");
+    try
+    {
+        await beforeCopy.ChangeFolderAsync(local, harbour, destination, default);
+        throw new Exception("Accepted a nonempty destination.");
+    }
+    catch (InvalidDataException) { }
+    if (File.ReadAllText(unrelated) != "preserve") throw new Exception("Modified an unrelated file.");
+    File.Delete(unrelated);
+    try
+    {
+        await beforeCopy.ChangeFolderAsync(local, harbour, destination, new CancellationToken(true));
+        throw new Exception("Copy ignored cancellation.");
+    }
+    catch (OperationCanceledException) { }
+    if (game.Active() != active || File.Exists(Path.Combine(destination, "active.json")))
+        throw new Exception("Canceled copy changed the active installation.");
+    local.SavePreferences(await beforeCopy.ChangeFolderAsync(local, harbour, destination, default));
+    using var reopened = new Channel(local.Settings, default);
+    var transferred = new GameInstallation(reopened, harbour);
+    if (reopened.Preferences != (beforeCopy with { InstallFolder = destination }) ||
+        !transferred.IsCurrent(release with { Version = active.Version }) ||
+        reopened.DirectoryFor(second) != local.DirectoryFor(second) ||
+        !File.ReadAllBytes(Path.Combine(destination, "versions", transferred.Active()!.Folder, harbour.Executable)).SequenceEqual(body) ||
+        !File.Exists(Path.Combine(source, harbour.Executable)))
+        throw new Exception("Could not reopen copied game and preferences.");
+    local.SavePreferences(await local.Preferences.ChangeFolderAsync(local, harbour, localGame, default));
+    if (game.Active() != active || local.Preferences != beforeCopy) throw new Exception("Unable to switch back.");
+    File.Delete(Path.Combine(destination, ".sidney-harbour"));
+    try { reopened.DirectoryFor(harbour); throw new Exception("Accepted an unmarked install folder."); }
+    catch (FileNotFoundException) { }
+    Console.WriteLine("PASS: preferences, folder validation, cancellation, migration, relaunch and switching back.");
 }
 finally
 {

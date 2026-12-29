@@ -12,24 +12,25 @@
   <Window.Resources><ResourceDictionary Source="LauncherTheme.xaml"/></Window.Resources>
 
   <Grid x:Name="Frame" Background="{StaticResource Rail}">
-    <Grid.RowDefinitions><RowDefinition Height="52"/><RowDefinition/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition x:Name="TitleRow" Height="52"/><RowDefinition/></Grid.RowDefinitions>
     <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition/></Grid.ColumnDefinitions>
     <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,16,0">
-      <Button Style="{StaticResource WindowButton}" Click="OnMinimize" AutomationProperties.Name="Minimize" ToolTip="Minimize">
+      <Button Style="{StaticResource WindowButton}" Click="OnMinimize" AutomationProperties.Name="{DynamicResource MinimizeLabel}" ToolTip="{DynamicResource MinimizeLabel}">
         <Path Fill="White" Data="M0,0 H16 V2 H0 Z"/>
       </Button>
-      <Button Style="{StaticResource WindowButton}" Click="OnClose" AutomationProperties.Name="Close" ToolTip="Close">
+      <Button Style="{StaticResource WindowButton}" Click="OnClose" AutomationProperties.Name="{DynamicResource CloseLabel}" ToolTip="{DynamicResource CloseLabel}">
         <Path Fill="White" Data="M0,0 h2 v2 H0 Z M2,2 h2 v2 H2 Z M4,4 h2 v2 H4 Z M6,6 h2 v2 H6 Z M8,8 h2 v2 H8 Z M10,10 h2 v2 H10 Z M12,12 h2 v2 H12 Z M12,0 h2 v2 H12 Z M10,2 h2 v2 H10 Z M8,4 h2 v2 H8 Z M4,8 h2 v2 H4 Z M2,10 h2 v2 H2 Z M0,12 h2 v2 H0 Z"/>
       </Button>
     </StackPanel>
 
-    <DockPanel Grid.Row="1">
+    <DockPanel x:Name="Sidebar" Grid.Row="1">
       <Button x:Name="BrowseNav" DockPanel.Dock="Top" Style="{StaticResource PlainButton}" Margin="0,4,0,32"
-              Click="OnBrowse" AutomationProperties.Name="Browse games" ToolTip="Browse games" AutomationProperties.AutomationId="BrowseGames">
+              Click="OnBrowse" AutomationProperties.Name="{DynamicResource BrowseLabel}" ToolTip="{DynamicResource BrowseLabel}" AutomationProperties.AutomationId="BrowseGames">
         <Image Source="Assets/SHLogo.png" Width="60" Height="60"/>
       </Button>
       <Button x:Name="Settings" DockPanel.Dock="Bottom" Style="{StaticResource Navigation}" Margin="0,0,0,22" Height="86"
-              Tag="Settings" Click="OnComingSoon" AutomationProperties.Name="Settings" AutomationProperties.HelpText="Coming soon">
+              Tag="{DynamicResource SettingsLabel}" Click="OnNavigate" AutomationProperties.AutomationId="Settings"
+              AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource Self}}">
         <Image Source="Assets/Settings.png" Width="40" Height="40"/>
       </Button>
       <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -60,30 +61,16 @@
               </Style>
             </ListBox.ItemContainerStyle>
           </ListBox>
-          <Button x:Name="Books" Style="{StaticResource Navigation}" Tag="Books" Click="OnComingSoon"
-                  AutomationProperties.Name="Books" AutomationProperties.HelpText="Coming soon">
+          <Button x:Name="Books" Style="{StaticResource Navigation}" Tag="{DynamicResource BooksLabel}" Click="OnNavigate" AutomationProperties.AutomationId="Books"
+              AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource Self}}">
             <Image Source="Assets/Books.png" Width="40" Height="40"/>
           </Button>
         </StackPanel>
       </ScrollViewer>
     </DockPanel>
 
-    <ScrollViewer x:Name="DetailPage" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+    <ScrollViewer x:Name="DetailPage" Template="{StaticResource PageScroll}" Grid.Row="1" Grid.Column="1" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" Background="{StaticResource Ink}" ScrollChanged="OnPageScroll">
-      <ScrollViewer.Template><ControlTemplate TargetType="ScrollViewer">
-        <Grid Background="{TemplateBinding Background}">
-          <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" CanContentScroll="{TemplateBinding CanContentScroll}"/>
-          <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Style="{StaticResource ScrollRail}"
-                     Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}"
-                     ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
-                     Opacity="0"/>
-        </Grid>
-        <ControlTemplate.Triggers>
-          <Trigger SourceName="PART_VerticalScrollBar" Property="IsMouseOver" Value="True">
-            <Setter TargetName="PART_VerticalScrollBar" Property="Opacity" Value="1"/>
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></ScrollViewer.Template>
       <StackPanel x:Name="PageBody" Background="{StaticResource Ink}">
         <Grid x:Name="Hero" Height="468" Background="{StaticResource Tile}" ClipToBounds="True" SizeChanged="OnHeroSizeChanged">
           <Border x:Name="CoverLayer"/>
@@ -94,8 +81,8 @@
             </LinearGradientBrush></Border.Background>
           </Border>
           <StackPanel x:Name="HeroCopy" VerticalAlignment="Center" Margin="32,0,32,52" HorizontalAlignment="Center">
-            <Button x:Name="ArtworkButton" Style="{StaticResource PlainButton}" Click="OnArtwork" ToolTip="Change game artwork"
-                    AutomationProperties.Name="Change game artwork">
+            <Button x:Name="ArtworkButton" Style="{StaticResource PlainButton}" Click="OnArtwork" ToolTip="{DynamicResource ArtworkLabel}"
+                    AutomationProperties.Name="{DynamicResource ArtworkLabel}">
               <Grid>
                 <Image x:Name="HarbourLogo" Source="Assets/LogoFull.png" Width="440" Height="68" Margin="0,1,0,-1"/>
                 <TextBlock x:Name="GameTitle" FontFamily="{StaticResource Display}" Foreground="White" FontSize="48" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -120,13 +107,13 @@
           <Button x:Name="Primary" Visibility="Collapsed" Style="{StaticResource PrimaryButton}" IsDefault="True"
                   HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,32" Click="OnAction"
                   Width="280" Height="57" FontSize="20" AutomationProperties.AutomationId="PrimaryAction"/>
-          <Border x:Name="Pending" Background="{StaticResource Tile}" CornerRadius="20" MinWidth="280" MaxWidth="424"
+          <Border x:Name="Pending" Background="{StaticResource Tile}" CornerRadius="20" MinWidth="280" MaxWidth="424" MinHeight="57"
                   Margin="0,0,0,32" HorizontalAlignment="Center" VerticalAlignment="Bottom" Padding="22,8,22,12">
-            <StackPanel>
+            <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="ProgressLabel" Text="Checking for updates" Foreground="White" TextAlignment="Center"
                          FontWeight="Bold" TextWrapping="Wrap" Margin="0,0,0,6"/>
               <ProgressBar x:Name="Meter" Height="7" Minimum="0" Maximum="100" Foreground="#468AE1"
-                           Background="{StaticResource Rail}" BorderThickness="0" AutomationProperties.Name="Progress"/>
+                           Background="{StaticResource Rail}" BorderThickness="0" AutomationProperties.LabeledBy="{Binding ElementName=ProgressLabel}"/>
             </StackPanel>
           </Border>
         </Grid>
@@ -140,9 +127,9 @@
             <TextBlock x:Name="Details" Margin="0,8,0,0" Text="Connecting to the release channel…" Foreground="{StaticResource Muted}"
                        LineHeight="20" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap"/>
             <Button x:Name="WhatsNew" Style="{StaticResource PlainButton}" Margin="0,13,0,0" Height="28" HorizontalAlignment="Left"
-                    Click="OnWhatsNew" AutomationProperties.Name="See What’s New">
+                    Click="OnWhatsNew" AutomationProperties.Name="{DynamicResource NewsLabel}">
               <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                <TextBlock Text="See What’s New" FontSize="20" Foreground="{StaticResource Accent}"/>
+                <TextBlock Text="{DynamicResource NewsLabel}" FontSize="20" Foreground="{StaticResource Accent}"/>
                 <Path Fill="{StaticResource Accent}" Margin="16,0,0,0" VerticalAlignment="Center"
                       Data="M5,0 H7 V7 H12 V9 H10 V11 H8 V13 H7 V14 H5 V13 H4 V11 H2 V9 H0 V7 H5 Z"/>
               </StackPanel>
@@ -151,21 +138,30 @@
                        TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite"/>
           </StackPanel>
           <Button x:Name="GameOptions" Grid.Column="1" Style="{StaticResource OptionsButton}" HorizontalAlignment="Right"
-                  VerticalAlignment="Center" Margin="20,0,0,0" Content="Game Options" Click="OnGameOptions"/>
+                  VerticalAlignment="Center" Margin="20,0,0,0" Content="{DynamicResource OptionsLabel}" Click="OnGameOptions"/>
         </Grid>
         <local:HarbourNews x:Name="News"/>
       </StackPanel>
     </ScrollViewer>
     <local:BrowseGames x:Name="BrowsePage" Grid.Row="1" Grid.Column="1" Visibility="Collapsed" GameChosen="OnBrowseGameChosen"/>
 
+    <ScrollViewer x:Name="ExtraPage" Grid.Row="1" Grid.Column="1" Visibility="Collapsed"
+                  Template="{StaticResource PageScroll}" Background="{StaticResource Ink}" ScrollChanged="OnPageScroll"
+                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid>
+        <local:BooksView x:Name="Library" Visibility="Collapsed"/>
+        <local:SettingsView x:Name="Preferences" Visibility="Collapsed"/>
+      </Grid>
+    </ScrollViewer>
+
     <Canvas x:Name="Flyouts" Grid.RowSpan="2" Grid.ColumnSpan="2">
       <Border x:Name="OptionsMenu" Style="{StaticResource Flyout}" MinWidth="251" Padding="6,4">
         <StackPanel>
           <Button x:Name="UpdatesNav" Style="{StaticResource MenuAction}" Click="OnUpdates"
-                  AutomationProperties.Name="Check for Updates" AutomationProperties.AutomationId="OpenUpdates">
+                  AutomationProperties.Name="{DynamicResource CheckLabel}" AutomationProperties.AutomationId="OpenUpdates">
             <StackPanel Orientation="Horizontal">
               <Path Width="24" Height="24" Fill="{StaticResource Muted}" Data="{StaticResource UpdateIcon}"/>
-              <TextBlock Text="Check for Updates" Margin="12,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{DynamicResource CheckLabel}" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
           <Button x:Name="ShortcutOption" Style="{StaticResource MenuAction}" Click="OnShortcutChanged" AutomationProperties.AutomationId="DesktopShortcut"
@@ -175,12 +171,6 @@
               <TextBlock x:Name="ShortcutText" Text="Add Desktop Shortcut" Margin="12,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-        </StackPanel>
-      </Border>
-      <Border x:Name="SoonMenu" Style="{StaticResource Flyout}" AutomationProperties.LiveSetting="Polite">
-        <StackPanel>
-          <TextBlock x:Name="SoonTitle" FontFamily="{StaticResource Display}" FontSize="22"/>
-          <TextBlock Text="Coming soon" Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
         </StackPanel>
       </Border>
       <Border x:Name="ProfileMenu" Style="{StaticResource Flyout}" Width="300">

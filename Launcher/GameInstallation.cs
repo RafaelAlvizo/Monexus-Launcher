@@ -5,6 +5,8 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using static SidneyHarbour.Ui;
+
 namespace SidneyHarbour;
 
 internal sealed record ActiveGame(string Version, string SHA256, string Folder);
@@ -58,11 +60,11 @@ internal sealed class GameInstallation(Channel channel, LibraryGame game)
         {
             long needed = RequiredSpace(release);
             if (new DriveInfo(Path.GetPathRoot(Root)!).AvailableFreeSpace < needed)
-                throw new LowSpaceException($"You need {Math.Ceiling(needed / 1073741824d):0} GB free on {Path.GetPathRoot(Root)}. Free some space, then choose Retry.");
+                throw new LowSpaceException(T($"You need {Math.Ceiling(needed / 1073741824d):0} GB free on {Path.GetPathRoot(Root)}. Free some space, then choose Retry.", $"Necesitas {Math.Ceiling(needed / 1073741824d):0} GB libres en {Path.GetPathRoot(Root)}. Libera espacio y pulsa Reintentar."));
             string package = Path.Combine(staging, "download.zip");
             await channel.DownloadAsync(release.FileName, package, release.Size, release.SHA256,
-                n => progress.Report(new("Downloading game", n)), token);
-            progress.Report(new("Installing game", 0));
+                n => progress.Report(new(T("Downloading game", "Descargando juego"), n)), token);
+            progress.Report(new(T("Installing game", "Instalando juego"), 0));
             await Task.Run(() => Extract(package, unpacked, release, progress, token), token);
             if (!Complete(unpacked)) throw new InvalidDataException("Unity player files are missing.");
             await WaitForPlayerAsync(progress, token);
@@ -136,7 +138,7 @@ internal sealed class GameInstallation(Channel channel, LibraryGame game)
                 dest.Write(buffer, 0, count);
                 written += count;
                 int percent = (int)(100d * written / release.InstalledSize);
-                if (last != percent) { last = percent; progress.Report(new("Installing game", percent)); }
+                if (last != percent) { last = percent; progress.Report(new(T("Installing game", "Instalando juego"), percent)); }
             }
             if (entrySize != entry.Length) throw new InvalidDataException("Incomplete archive.");
         }
@@ -159,19 +161,22 @@ internal sealed class GameInstallation(Channel channel, LibraryGame game)
         foreach (var process in Players())
             using (process)
             {
-                progress.Report(new($"Close {game.Title} to finish the update."));
+                progress.Report(new(T($"Close {game.Title} to finish the update.", $"Cierra {game.Title} para completar la actualización.")));
                 await process.WaitForExitAsync(token);
             }
     }
 
-    internal void Play(GameRelease required)
+    internal Process? RunningPlayer() => Players().FirstOrDefault();
+
+    // The caller owns the process handle, including when the game was already open.
+    internal Process Play(GameRelease required)
     {
         if (!IsCurrent(required)) throw new InvalidDataException("The required build is missing.");
-        foreach (var existing in Players()) { existing.Dispose(); return; }
+        if (RunningPlayer() is { } existing) return existing;
         string directory = Path.Combine(Versions, Active()!.Folder);
-        using var process = Process.Start(new ProcessStartInfo(Path.Combine(directory, Player))
-            { WorkingDirectory = directory, UseShellExecute = false });
-        if (process == null) throw new IOException("Windows could not start the game.");
+        return Process.Start(new ProcessStartInfo(Path.Combine(directory, Player))
+            { WorkingDirectory = directory, UseShellExecute = false })
+            ?? throw new IOException("Windows could not start the game.");
     }
 }
 

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
@@ -10,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using Velopack;
+using static SidneyHarbour.Ui;
 
 namespace SidneyHarbour;
 
@@ -21,12 +23,14 @@ public partial class LauncherWindow : Window
     private readonly LauncherUpdates updater;
     private readonly DesktopShortcut shortcut = new(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
     private readonly LibraryGame[] games;
+    private CancellationTokenSource? playerWatch;
     private LibraryGame lastGame;
     private ActionKind selectionIntent;
     private ActionKind next;
     private bool busy;
     private bool closing;
     private bool hasShortcut;
+    private bool? launcherUpdateAvailable;
     private Border? flyout;
     private Button? flyoutOwner;
     private bool deferLauncherUpdate;
@@ -35,12 +39,25 @@ public partial class LauncherWindow : Window
 
     internal LauncherWindow(Channel channel, CancellationTokenSource lifetime, string[] args)
     {
+        UseSpanish(channel.Preferences.Spanish);
         InitializeComponent();
         this.channel = channel;
         this.lifetime = lifetime;
         updater = new(channel);
         var version = typeof(LauncherWindow).Assembly.GetName().Version!;
-        LauncherVersion.Text = $"Launcher  {version.Major}.{version.Minor}.{version.Build}";
+        LauncherVersion.Text = $"Launcher {version.Major}.{version.Minor}.{version.Build}";
+        Preferences.Version.Text = LauncherVersion.Text;
+        Preferences.Lifetime = lifetime.Token;
+        Preferences.CheckUpdates.Click += OnUpdates;
+        Preferences.Copying += SetBusy;
+        Preferences.LanguageChanged += () =>
+        {
+            Library.Refresh();
+            RefreshProfile();
+            RefreshUpdateStatus();
+        };
+        Library.Profile.Click += OnProfile;
+        Library.Jump += offset => ExtraPage.ScrollToVerticalOffset(offset);
         MaxWidth = SystemParameters.WorkArea.Width;
         MaxHeight = SystemParameters.WorkArea.Height;
         games = LibraryGame.Load();
@@ -57,16 +74,21 @@ public partial class LauncherWindow : Window
         Loaded += async (_, _) =>
         {
             Reveal(PageBody);
-            await RunAsync(initial);
+            await RunAsync(initial, startup: true);
         };
     }
 
-    private async void OnAction(object sender, RoutedEventArgs args) => await RunAsync(next);
+    private async void OnAction(object sender, RoutedEventArgs args)
+    {
+        if (Primary.IsEnabled) await RunAsync(next);
+    }
 
     private void OnBrowse(object sender, RoutedEventArgs args)
     {
         Dismiss();
         if (busy) return;
+        playerWatch?.Cancel();
+        ShowExtra(null);
         BrowsePage.Refresh(channel, games);
         GameList.SelectedIndex = -1;
         DetailPage.Visibility = Visibility.Collapsed;
@@ -81,9 +103,12 @@ public partial class LauncherWindow : Window
         if (busy) return;
         Dismiss();
         var window = new UpdatesWindow(this, channel.Settings, games, lastGame);
-        if (window.ShowDialog() != true)
+        bool confirmed = window.ShowDialog() == true;
+        launcherUpdateAvailable = window.LauncherUpdateAvailable;
+        RefreshUpdateStatus();
+        if (!confirmed)
         {
-            if (window.SelectedRelease is { } result) ShowRelease(result.Release, result.State);
+            if (Equals(GameList.SelectedItem, lastGame) && window.SelectedRelease is { } result) ShowRelease(result.Release, result.State);
             return;
         }
         if (window.RequestedLauncherVersion is { } version)
@@ -113,6 +138,7 @@ public partial class LauncherWindow : Window
     private async void OnGameSelected(object sender, SelectionChangedEventArgs args)
     {
         if (GameList.SelectedItem is not LibraryGame selected) return;
+        ShowExtra(null);
         lastGame = selected;
         var intent = selectionIntent;
         selectionIntent = ActionKind.Check;
@@ -124,7 +150,7 @@ public partial class LauncherWindow : Window
             harbour ? Visibility.Visible : Visibility.Collapsed;
         GameTitle.Visibility = harbour ? Visibility.Collapsed : Visibility.Visible;
         GameTitle.Text = selected.Title;
-        Tagline.Text = selected.Description;
+        Tagline.Text = harbour ? T(selected.Description, "Tu pueblo junto al mar, en línea.") : selected.Description;
         ArtworkList.ItemsSource = selected.Gallery;
         ArtworkButton.IsHitTestVisible = ArtworkButton.Focusable = selected.Gallery is { Length: > 1 };
         ShowCover(selected.Gallery?.FirstOrDefault()?.ImageUri ?? selected.Thumbnail);
@@ -220,17 +246,55 @@ public partial class LauncherWindow : Window
         DetailPage.ScrollToVerticalOffset(News.PatchHeader.TranslatePoint(new Point(), PageBody).Y);
     }
 
-    private void OnComingSoon(object sender, RoutedEventArgs args)
+    private void OnNavigate(object sender, RoutedEventArgs args)
     {
-        var button = (Button)sender;
-        SoonTitle.Text = button.Tag.ToString();
-        ToggleMenu(SoonMenu, button);
+        if (busy) return;
+        Dismiss();
+        playerWatch?.Cancel();
+        GameList.SelectedIndex = -1;
+        BrowsePage.Visibility = DetailPage.Visibility = Visibility.Collapsed;
+        ShowExtra((Button)sender);
+        if (sender == Books)
+        {
+            Library.Start.IsChecked = true;
+            RefreshProfile();
+        }
+        else
+        {
+            Preferences.Refresh(channel);
+            RefreshUpdateStatus();
+        }
+        ExtraPage.ScrollToTop();
+        ExtraPage.Focus();
+        Reveal(ExtraPage);
+    }
+
+    private void ShowExtra(Button? page)
+    {
+        ExtraPage.Visibility = page == null ? Visibility.Collapsed : Visibility.Visible;
+        Preferences.Visibility = page == Settings ? Visibility.Visible : Visibility.Collapsed;
+        Library.Visibility = page == Books ? Visibility.Visible : Visibility.Collapsed;
+        Settings.Background = (Brush)FindResource(page == Settings ? "Ice" : "Tile");
+        Books.Background = (Brush)FindResource(page == Books ? "Ice" : "Tile");
+        TitleRow.Height = new GridLength(page == null ? 52 : 40);
+        Sidebar.Margin = new Thickness(0, page == null ? 0 : 12, 0, 0);
+    }
+
+    private void RefreshUpdateStatus()
+    {
+        Preferences.Status.Text = !updater.IsInstalled ? T("Standalone copy", "Versión portátil")
+            : launcherUpdateAvailable switch
+            {
+                true => T("Update available", "Actualización disponible"),
+                false => T("Up to date", "Al día"),
+                _ => T("Not checked", "Sin comprobar")
+            };
     }
 
     private void OnProfile(object sender, RoutedEventArgs args)
     {
         RefreshProfile();
-        ToggleMenu(ProfileMenu, ProfileButton);
+        ToggleMenu(ProfileMenu, (Button)sender);
     }
 
     private void OnActivated(object? sender, EventArgs args) => RefreshProfile();
@@ -238,25 +302,26 @@ public partial class LauncherWindow : Window
     private void RefreshProfile()
     {
         var player = PlayerProfile.Load(HarbourAccount.SessionPath);
-        PlayerName.Text = player?.Nametag ?? "Sign in";
-        SessionAction.Content = player == null ? "Sign in" : "Sign out";
+        PlayerName.Text = player?.Nametag ?? T("Sign in", "Iniciar sesión");
+        Library.ProfileName.Text = player?.Nametag ?? T("Log In or Sign Up", "Entrar o registrarse");
+        SessionAction.Content = player == null ? T("Sign in", "Iniciar sesión") : T("Sign out", "Cerrar sesión");
         ProfileInfo.Text = player == null
-            ? "Sign in once here to open Sidney Harbour with your account, or sign in inside the game."
+            ? T("Sign in here or inside the game. Open Sidney Harbour to create a new account.", "Inicia sesión aquí o en el juego. Abre Sidney Harbour para crear una cuenta.")
             : string.Join("\n", new[] { player.Motto, player.StatsSnapshot is { } stats
-                ? $"Day {stats.Day} · Friends {stats.Friends} · Houses {stats.Houses}" : null,
-                "Manage your account in Sidney Harbour." }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                ? T($"Day {stats.Day} · Friends {stats.Friends} · Houses {stats.Houses}", $"Día {stats.Day} · Amigos {stats.Friends} · Casas {stats.Houses}") : null,
+                T("Manage your account in Sidney Harbour.", "Administra tu cuenta en Sidney Harbour.") }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     private void OnSession(object sender, RoutedEventArgs args)
     {
-        if (busy) { ProfileInfo.Text = "Wait for the launcher to finish and try again."; return; }
+        if (busy) { ProfileInfo.Text = T("Wait for the launcher to finish and try again.", "Espera a que termine el launcher y vuelve a intentarlo."); return; }
         try
         {
             // A standalone release also owns the shared session, even outside the launcher's install folder.
             var game = games.First(g => g.Id == LibraryGame.HarbourId);
             var running = System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Executable));
             foreach (var process in running) process.Dispose();
-            if (running.Length > 0) { ProfileInfo.Text = "Manage your account inside the game while it is running."; return; }
+            if (running.Length > 0) { ProfileInfo.Text = T("Manage your account inside the game while it is running.", "Administra tu cuenta dentro del juego mientras esté abierto."); return; }
             if (PlayerProfile.Load(HarbourAccount.SessionPath) != null)
                 HarbourAccount.SignOut(HarbourAccount.SessionPath);
             else
@@ -267,7 +332,7 @@ public partial class LauncherWindow : Window
             Dismiss();
             RefreshProfile();
         }
-        catch (Exception) { ProfileInfo.Text = "Windows could not update this session. Try signing in inside the game."; }
+        catch (Exception) { ProfileInfo.Text = T("Windows could not update this session. Try signing in inside the game.", "Windows no pudo actualizar la sesión. Intenta iniciar sesión dentro del juego."); }
     }
 
     private void OnGameOptions(object sender, RoutedEventArgs args)
@@ -294,11 +359,6 @@ public partial class LauncherWindow : Window
         {
             if (origin.Y - size.Height - 8 >= 52) y = origin.Y - size.Height - 8;
             if (owner.HorizontalAlignment == HorizontalAlignment.Left) x = origin.X;
-        }
-        if (menu == SoonMenu)
-        {
-            x = 100;
-            y = origin.Y + (owner.ActualHeight - size.Height) / 2;
         }
         if (menu == GalleryMenu) x = origin.X + (owner.ActualWidth - size.Width) / 2;
         Canvas.SetLeft(menu, Math.Clamp(x, 8, Math.Max(8, ActualWidth - size.Width - 8)));
@@ -345,13 +405,13 @@ public partial class LauncherWindow : Window
         try
         {
             hasShortcut = shortcut.IsPresent();
-            ShortcutText.Text = hasShortcut ? "Remove Desktop Shortcut" : "Add Desktop Shortcut";
+            ShortcutText.Text = hasShortcut ? T("Remove Desktop Shortcut", "Quitar acceso directo") : T("Add Desktop Shortcut", "Añadir acceso directo");
             ShortcutOption.IsEnabled = true;
         }
         catch (Exception)
         {
             ShortcutOption.IsEnabled = false;
-            ShortcutText.Text = "Shortcut unavailable";
+            ShortcutText.Text = T("Shortcut unavailable", "Acceso directo no disponible");
         }
     }
 
@@ -361,11 +421,11 @@ public partial class LauncherWindow : Window
         try
         {
             shortcut.Set(!hasShortcut);
-            ShowShortcutNotice(hasShortcut ? "Desktop shortcut removed." : "Desktop shortcut added.");
+            ShowShortcutNotice(hasShortcut ? T("Desktop shortcut removed.", "Acceso directo eliminado.") : T("Desktop shortcut added.", "Acceso directo creado."));
         }
         catch (Exception)
         {
-            ShowShortcutNotice("Windows could not change the desktop shortcut. You can still open Sidney Harbour from Start.");
+            ShowShortcutNotice(T("Windows could not change the desktop shortcut. You can still open Sidney Harbour from Start.", "Windows no pudo cambiar el acceso directo. Puedes abrir Sidney Harbour desde Inicio."));
         }
     }
 
@@ -380,30 +440,35 @@ public partial class LauncherWindow : Window
         StatusTitle.Text = title;
         ProgressLabel.Text = percent.HasValue ? $"{title}  {percent}%" : title;
         Details.Text = percent.HasValue ? $"{message}   {percent}%" : message;
+        Primary.IsEnabled = false;
         Primary.Visibility = Visibility.Collapsed;
         Pending.Visibility = Visibility.Visible;
         Meter.IsIndeterminate = percent == null;
         Meter.Value = percent ?? 0;
     }
 
-    private void Ready(string title, string message, string label, ActionKind action)
+    private void Ready(string title, string message, string label, ActionKind action, bool enabled = true)
     {
         next = action;
-        Primary.Tag = FindResource(label == "Retry" ? "UpdateIcon" : action == ActionKind.Install ? "DownloadIcon" : "PlayIcon");
+        Primary.Tag = FindResource(label == T("Retry", "Reintentar") ? "UpdateIcon" : action == ActionKind.Install ? "DownloadIcon" : "PlayIcon");
         StatusTitle.Text = title;
         Details.Text = message;
         Pending.Visibility = Visibility.Collapsed;
         Meter.IsIndeterminate = false;
         Primary.Content = label;
+        Primary.IsEnabled = enabled;
         Primary.Visibility = Visibility.Visible;
         Reveal(ActionCard);
-        if (DetailPage.VerticalOffset == 0 && !GameList.IsKeyboardFocusWithin && flyout == null) Primary.Focus();
+        if (enabled && DetailPage.VerticalOffset == 0 && !GameList.IsKeyboardFocusWithin && flyout == null) Primary.Focus();
     }
 
     private async Task<UpdateInfo?> ChooseLauncherUpdateAsync()
     {
-        if (!updater.IsInstalled || deferLauncherUpdate) return null;
+        if (!updater.IsInstalled || deferLauncherUpdate ||
+            (!channel.Preferences.AutomaticUpdates && acceptedLauncherVersion == null)) return null;
+        launcherUpdateAvailable = null;
         var update = await updater.CheckForUpdatesAsync();
+        launcherUpdateAvailable = update != null;
         lifetime.Token.ThrowIfCancellationRequested();
         if (update == null) return null;
 
@@ -422,41 +487,113 @@ public partial class LauncherWindow : Window
     {
         long needed = GameInstallation.RequiredSpace(release);
         double freeGB = Math.Ceiling(needed / 1073741824d * 10) / 10;
+        if (Spanish) return $"Versión {release.Version} · {release.Size / 1048576d:N0} MB · requiere {freeGB:0.#} GB libres";
         return FormattableString.Invariant($"Version {release.Version} · {release.Size / 1048576d:N0} MB · needs {freeGB:0.#} GB free");
     }
 
-    private void ShowRelease(GameRelease release, GameState state)
+    private void ShowRelease(GameRelease release, GameState state, Process? launched = null)
     {
+        playerWatch?.Cancel();
         switch (state)
         {
             case GameState.NotInstalled:
-                Ready($"Install {lastGame.Title}", DownloadDetails(release), "Install Game", ActionKind.Install);
+                Ready(T($"Install {lastGame.Title}", $"Instalar {lastGame.Title}"), DownloadDetails(release), T("Install Game", "Instalar juego"), ActionKind.Install);
                 break;
             case GameState.UpdateRequired:
-                Ready("Update Required to Play", DownloadDetails(release), "Play", ActionKind.Play);
+                Ready(T("Update Required to Play", "Actualización necesaria para jugar"), DownloadDetails(release), T("Play", "Jugar"), ActionKind.Play);
                 break;
             case GameState.Current:
-                Ready("Ready to play", $"Version {release.Version} is up to date.", "Play", ActionKind.Play);
+                var player = launched ?? new GameInstallation(channel, lastGame).RunningPlayer();
+                if (player == null)
+                    Ready(T("Ready to play", "Listo para jugar"), T($"Version {release.Version} is up to date.", $"Versión {release.Version} al día."), T("Play", "Jugar"), ActionKind.Play);
+                else
+                    _ = WatchPlayerAsync(player, release, launched != null);
                 break;
         }
     }
 
-    private async Task RunAsync(ActionKind intent)
+    private async Task WatchPlayerAsync(Process player, GameRelease release, bool starting)
     {
-        if (busy || GameList.SelectedItem is not LibraryGame selected) return;
-        busy = true;
-        GameList.IsEnabled = BrowseNav.IsEnabled = GameOptions.IsEnabled = false;
-        var game = new GameInstallation(channel, selected);
-        bool checking = true;
+        using var watch = new CancellationTokenSource();
+        playerWatch = watch;
+        bool hiddenForGame = false;
         try
         {
-            Working("Checking for updates", "Checking which version you need to play…");
+            if (starting)
+            {
+                // Unity can take several seconds to create its window. A windowless player
+                // still counts as running after the startup grace period.
+                var elapsed = Stopwatch.StartNew();
+                do
+                {
+                    await Task.Delay(200, watch.Token);
+                    watch.Token.ThrowIfCancellationRequested();
+                    player.Refresh();
+                    if (player.HasExited)
+                    {
+                        Ready(T("Game could not start", "No se pudo iniciar el juego"), T($"{lastGame.Title} closed before opening. Choose Retry to start it again.", $"{lastGame.Title} se cerró antes de abrirse. Pulsa Reintentar."), T("Retry", "Reintentar"), ActionKind.Play);
+                        return;
+                    }
+                }
+                while (elapsed.Elapsed < TimeSpan.FromSeconds(30) && player.MainWindowHandle == IntPtr.Zero);
+            }
+
+            Ready(T("Game running", "Juego en curso"), T($"{lastGame.Title} is open.", $"{lastGame.Title} está abierto."), T("Running", "En curso"), ActionKind.Play, enabled: false);
+            if (starting && channel.Preferences.HideOnPlay && player.MainWindowHandle != IntPtr.Zero)
+            {
+                hiddenForGame = true;
+                Hide();
+            }
+            await player.WaitForExitAsync(watch.Token);
+            watch.Token.ThrowIfCancellationRequested();
+            Ready(T("Ready to play", "Listo para jugar"), T($"Version {release.Version} is up to date.", $"Versión {release.Version} al día."), T("Play", "Jugar"), ActionKind.Play);
+        }
+        catch (OperationCanceledException) when (watch.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            Log(ex);
+            Ready(T("Unable to check the game", "No se pudo comprobar el juego"), T("Choose Retry to check whether the game is still running.", "Pulsa Reintentar para comprobar si el juego sigue abierto."), T("Retry", "Reintentar"), ActionKind.Check);
+        }
+        finally
+        {
+            player.Dispose();
+            if (playerWatch == watch) playerWatch = null;
+            if (hiddenForGame && !closing && !watch.IsCancellationRequested)
+            {
+                Show();
+                Activate();
+                RefreshProfile();
+            }
+        }
+    }
+
+    private void SetBusy(bool value)
+    {
+        busy = value;
+        GameList.IsEnabled = BrowseNav.IsEnabled = GameOptions.IsEnabled = Books.IsEnabled = Settings.IsEnabled = !value;
+        if (!busy && closing) Close();
+    }
+
+    private async Task RunAsync(ActionKind intent, bool startup = false)
+    {
+        if (busy || GameList.SelectedItem is not LibraryGame selected) return;
+        SetBusy(true);
+        playerWatch?.Cancel();
+        var game = new GameInstallation(channel, selected);
+        bool checking = true;
+        bool launching = false;
+        try
+        {
+            if (intent == ActionKind.Play)
+                Working(T("Starting game", "Iniciando juego"), T("Checking for updates…", "Buscando actualizaciones…"));
+            else
+                Working(T("Checking for updates", "Buscando actualizaciones"), T("Checking which version you need to play…", "Comprobando qué versión necesitas para jugar…"));
             if (await ChooseLauncherUpdateAsync() is { } update)
             {
                 checking = false;
-                Working("Updating the launcher", "Downloading the new launcher…", 0);
+                Working(T("Updating the launcher", "Actualizando el launcher"), T("Downloading the new launcher…", "Descargando el nuevo launcher…"), 0);
                 await updater.FetchAsync(update, n => Dispatcher.Invoke(() =>
-                    Working("Updating the launcher", "Downloading the new launcher…", n)), lifetime.Token);
+                    Working(T("Updating the launcher", "Actualizando el launcher"), T("Downloading the new launcher…", "Descargando el nuevo launcher…"), n)), lifetime.Token);
                 lifetime.Token.ThrowIfCancellationRequested();
                 string[] resume = intent switch
                 {
@@ -469,6 +606,11 @@ public partial class LauncherWindow : Window
             }
             var release = await channel.RequiredGameAsync(selected);
             var state = game.StateFor(release);
+            if (startup && intent == ActionKind.Check && channel.Preferences.AutomaticUpdates && state == GameState.UpdateRequired)
+            {
+                using var running = game.RunningPlayer();
+                if (running == null) intent = ActionKind.Install;
+            }
             if (intent == ActionKind.Check)
             {
                 ShowRelease(release, state);
@@ -478,37 +620,45 @@ public partial class LauncherWindow : Window
             if (state != GameState.Current)
             {
                 var progress = new Progress<InstallProgress>(p => Working(p.Message,
-                    p.Percent.HasValue ? $"Version {release.Version}" : "Your current game can stay open until you are ready.", p.Percent));
+                    p.Percent.HasValue ? T($"Version {release.Version}", $"Versión {release.Version}") : T("Your current game can stay open until you are ready.", "Puedes mantener el juego abierto hasta que termines."), p.Percent));
                 await game.InstallAsync(release, progress, lifetime.Token);
             }
             if (intent == ActionKind.Play)
             {
-                game.Play(release);
+                launching = true;
+                Working(T("Starting game", "Iniciando juego"), T($"Opening {selected.Title}…", $"Abriendo {selected.Title}…"));
+                var player = await Task.Run(() => game.Play(release), lifetime.Token);
+                if (closing) { player.Dispose(); return; }
+                ShowRelease(release, GameState.Current, player);
+                return;
             }
             ShowRelease(release, GameState.Current);
         }
         catch (Exception ex) when (!closing)
         {
             Log(ex);
+            if (launching)
+            {
+                Ready(T("Game could not start", "No se pudo iniciar el juego"), T($"Windows could not open {selected.Title}. Choose Retry to try again.", $"Windows no pudo abrir {selected.Title}. Pulsa Reintentar."), T("Retry", "Reintentar"), intent);
+                return;
+            }
             string message = ex switch
             {
                 LowSpaceException => ex.Message,
-                IOException io when (io.HResult & 0xFFFF) is 39 or 112 => "There is not enough disk space. Free some space on the game drive and choose Retry.",
+                IOException io when (io.HResult & 0xFFFF) is 39 or 112 => T("There is not enough disk space. Free some space on the game drive and choose Retry.", "No hay suficiente espacio en disco. Libera espacio y pulsa Reintentar."),
                 CryptographicException or InvalidDataException or JsonException or FormatException =>
-                    "The release could not be verified. Choose Retry to get a fresh copy.",
+                    T("The release could not be verified. Choose Retry to get a fresh copy.", "No se pudo verificar la versión. Pulsa Reintentar para obtener otra copia."),
                 HttpRequestException or OperationCanceledException or FileNotFoundException or DirectoryNotFoundException =>
-                    "The release channel could not be reached. Check your connection and choose Retry.",
-                UnauthorizedAccessException => "Windows could not write the game files. Check folder access and choose Retry.",
-                _ => "The operation could not finish. Close any open game, check your connection and free space, then choose Retry."
+                    T("The release channel could not be reached. Check your connection and choose Retry.", "No se pudo conectar con el servidor. Revisa tu conexión y pulsa Reintentar."),
+                UnauthorizedAccessException => T("Windows could not write the game files. Check folder access and choose Retry.", "Windows no pudo escribir en la carpeta del juego. Revisa los permisos y pulsa Reintentar."),
+                _ => T("The operation could not finish. Close any open game, check your connection and free space, then choose Retry.", "Cierra los juegos abiertos, revisa tu conexión y el espacio disponible y pulsa Reintentar.")
             };
-            Ready(checking ? "Unable to check the required version" : "Installation could not finish", message, "Retry", intent);
+            Ready(checking ? T("Unable to check the required version", "No se pudo verificar la versión requerida") : T("Installation could not finish", "La instalación no pudo completarse"), message, T("Retry", "Reintentar"), intent);
         }
         catch (Exception) when (closing) { }
         finally
         {
-            busy = false;
-            GameList.IsEnabled = BrowseNav.IsEnabled = GameOptions.IsEnabled = true;
-            if (closing) Close();
+            SetBusy(false);
         }
     }
 
@@ -521,7 +671,9 @@ public partial class LauncherWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (busy) { closing = true; lifetime.Cancel(); e.Cancel = true; }
+        closing = true;
+        playerWatch?.Cancel();
+        if (busy) { lifetime.Cancel(); e.Cancel = true; }
         base.OnClosing(e);
     }
 }

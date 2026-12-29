@@ -13,7 +13,7 @@
         <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="#186DD9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="Updates" FontSize="32" FontFamily="{StaticResource Display}"/>
+        <TextBlock Text="{DynamicResource UpdatesLabel}" FontSize="32" FontFamily="{StaticResource Display}"/>
         <TextBlock x:Name="Summary" FontSize="15" Foreground="{StaticResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
       </StackPanel>
     </DockPanel>
@@ -50,9 +50,9 @@
       </StackPanel>
     </ScrollViewer>
     <DockPanel Grid.Row="2" Margin="0,13,0,0" LastChildFill="False">
-      <Button x:Name="RefreshButton" Content="Check again" Style="{StaticResource CardButton}" FontSize="16" Padding="14,4"
+      <Button x:Name="RefreshButton" Content="{DynamicResource RefreshLabel}" Style="{StaticResource CardButton}" FontSize="16" Padding="14,4"
               Click="OnRefresh" AutomationProperties.AutomationId="RefreshUpdates"/>
-      <Button DockPanel.Dock="Right" Content="Done" Style="{StaticResource PrimaryButton}" IsCancel="True"
+      <Button DockPanel.Dock="Right" Content="{DynamicResource DoneLabel}" Style="{StaticResource PrimaryButton}" IsCancel="True"
               MinWidth="100" MinHeight="44" Padding="14,4" FontSize="16" AutomationProperties.AutomationId="CloseUpdates"/>
     </DockPanel>
   </Grid>

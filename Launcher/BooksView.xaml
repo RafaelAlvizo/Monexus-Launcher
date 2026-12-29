@@ -1,0 +1,243 @@
+<UserControl x:Class="SidneyHarbour.BooksView" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="{DynamicResource Body}" FontWeight="Medium" FontSize="16" Foreground="{DynamicResource Text}" SizeChanged="OnSizeChanged">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="LauncherTheme.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Copy" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+      </Style>
+      <Style x:Key="Kicker" TargetType="TextBlock" BasedOn="{StaticResource Copy}">
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#586D8B"/>
+      </Style>
+      <Style x:Key="FeatureTitle" TargetType="TextBlock" BasedOn="{StaticResource PanelTitle}">
+        <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        <Setter Property="Margin" Value="0,8"/>
+      </Style>
+      <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource FeatureTitle}">
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="LineHeight" Value="30"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+      </Style>
+      <Style x:Key="Buy" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Height" Value="53"/>
+        <Setter Property="Padding" Value="18,6"/>
+        <Setter Property="Margin" Value="0,16,0,0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+      </Style>
+      <Style x:Key="Jump" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Height" Value="60"/>
+        <Setter Property="Padding" Value="24,0"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+          <Grid Background="Transparent">
+            <Border x:Name="Depth" CornerRadius="20" Margin="0,4,0,0"/>
+            <Border x:Name="Face" CornerRadius="20" Padding="{TemplateBinding Padding}" Margin="0,0,0,4">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{StaticResource Ice}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Face" Property="Background" Value="#0D4180"/>
+              <Setter TargetName="Depth" Property="Background" Value="{StaticResource Text}"/>
+              <Setter Property="Foreground" Value="White"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <Geometry x:Key="BookIcon">M0,3H2V22H14V3H16V22H28V3H30V24H16V27H14V24H0Z M2,1H14V3H2Z M16,1H28V3H16Z M19,6H25V8H19Z M19,11H25V13H19Z M19,16H22V18H19Z</Geometry>
+      <Geometry x:Key="PatternIcon">M2,0H24V2H2Z M0,2H2V24H0Z M24,2H26V24H24Z M2,24H24V26H2Z M7,6H11V8H7Z M5,8H7V12H5Z M11,8H13V12H11Z M7,12H11V14H7Z M4,22H8V20H10V18H12V16H14V18H16V15H18V13H20V15H22V18H20V17H18V20H16V22H14V20H10V22H8V24H4Z</Geometry>
+      <Style x:Key="Placeholder" TargetType="ContentControl">
+        <Setter Property="Width" Value="120"/>
+        <Setter Property="Height" Value="144"/>
+        <Setter Property="Margin" Value="0,0,24,0"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContentControl">
+          <Border Background="#F8DEB8" BorderBrush="{StaticResource Muted}" BorderThickness="2" CornerRadius="8">
+            <StackPanel VerticalAlignment="Center">
+              <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Fill="{StaticResource Muted}"
+                    Stretch="Uniform" Width="32" Height="28" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+              <TextBlock Text="{TemplateBinding Content}" FontWeight="Bold" FontSize="14" TextAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <Style x:Key="External" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+          <StackPanel x:Name="Link" Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center">
+            <ContentPresenter/>
+            <Path Margin="10,0,0,0" Fill="{TemplateBinding Foreground}" VerticalAlignment="Center"
+                  Data="M7,0H15V8H13V4H12V6H10V8H8V10H6V8H8V6H10V4H12V2H7Z M0,2H5V4H2V13H11V10H13V15H0Z"/>
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Link" Property="Opacity" Value=".75"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <DropShadowEffect x:Key="CoverShadow" ShadowDepth="4" Direction="300" BlurRadius="6" Opacity=".27"/>
+      <ItemsPanelTemplate x:Key="Shelf"><UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/></ItemsPanelTemplate>
+      <Style x:Key="FooterCard" TargetType="Border">
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Muted}"/>
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="Padding" Value="24"/>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <StackPanel Background="{StaticResource Ink}">
+    <Grid Background="{StaticResource Rail}" MinHeight="320">
+      <Border Background="{StaticResource Fabric}"/>
+      <Image x:Name="Art" Source="Assets/Books.png" Width="216" Height="216" HorizontalAlignment="Right" Margin="0,0,84,0"/>
+      <StackPanel x:Name="Intro" Margin="40,84,320,84" VerticalAlignment="Center">
+        <TextBlock Text="{DynamicResource SeriesLabel}" Style="{StaticResource Kicker}" Foreground="#A3C5F0"/>
+        <TextBlock x:Name="Title" Text="{DynamicResource BooksTitle}" Style="{StaticResource PageTitle}" Margin="0,4,0,22"/>
+        <TextBlock Text="{DynamicResource BooksIntro}" Style="{StaticResource Copy}" Foreground="White"/>
+      </StackPanel>
+      <Button x:Name="Profile" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,40,40,0" Style="{StaticResource PlainButton}">
+        <Border Background="#0D4180" Height="36" Padding="18,0" CornerRadius="12">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Path Data="{StaticResource ProfileIcon}" Fill="White" Stretch="Uniform" Width="16" Height="18" Margin="0,0,14,0"/>
+            <TextBlock x:Name="ProfileName" Foreground="White" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </Border>
+      </Button>
+    </Grid>
+    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="48,16,16,14">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton x:Name="Start" Style="{StaticResource Jump}" Content="{DynamicResource StartLabel}" Click="OnJump" IsChecked="True"/>
+        <RadioButton x:Name="All" Style="{StaticResource Jump}" Content="{DynamicResource AllLabel}" Click="OnJump"/>
+        <RadioButton x:Name="Esp" Style="{StaticResource Jump}" Content="En Español" Click="OnJump"/>
+      </StackPanel>
+    </Viewbox>
+    <Rectangle Height="2" StrokeThickness="2" StrokeDashArray="8 8" StrokeDashOffset="4" Stroke="#A9B6C9"/>
+
+    <Grid x:Name="Featured" Margin="40,24,40,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="632*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="452*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <ContentControl x:Name="First" Style="{StaticResource PanelCard}">
+        <DockPanel>
+          <Border x:Name="FirstCover" Width="189" Height="283" CornerRadius="16" Margin="0,0,30,0" Effect="{StaticResource CoverShadow}" VerticalAlignment="Center">
+            <Border.Background><ImageBrush ImageSource="Assets/Book1.png"/></Border.Background>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource FirstLabel}" Style="{StaticResource Kicker}"/>
+            <TextBlock Text="Embroidered Evidence" Style="{StaticResource FeatureTitle}"/>
+            <TextBlock Text="{DynamicResource FirstCopy}" Style="{StaticResource Copy}"/>
+            <WrapPanel>
+              <Button Style="{StaticResource Buy}" Content="{DynamicResource DirectLabel}" MinWidth="170" Click="OnBuyDirect" Margin="0,16,16,0"/>
+              <Button Style="{StaticResource Buy}" Content="{DynamicResource AmazonLabel}" MinWidth="172" Click="OnAmazon"
+                      Background="{StaticResource Ink}" Foreground="{StaticResource Muted}"/>
+            </WrapPanel>
+          </StackPanel>
+        </DockPanel>
+      </ContentControl>
+      <ContentControl x:Name="Set" Grid.Column="2" Style="{StaticResource PanelCard}">
+        <DockPanel>
+          <Viewbox x:Name="BoxArt" Width="169" Margin="0,0,27,0" VerticalAlignment="Center" Effect="{StaticResource CoverShadow}">
+            <Grid Width="169" Height="248">
+              <Border Background="#1F1F1F" CornerRadius="16" Margin="0,0,20,25"/>
+              <Border Background="#565656" CornerRadius="16" Margin="9,9,11,16"/>
+              <Border CornerRadius="16" Margin="20,25,0,0">
+                <Border.Background><ImageBrush ImageSource="Assets/Book6.png"/></Border.Background>
+              </Border>
+            </Grid>
+          </Viewbox>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource SetLabel}" Style="{StaticResource Kicker}"/>
+            <TextBlock Text="{DynamicResource SetTitle}" Style="{StaticResource FeatureTitle}"/>
+            <TextBlock Text="{DynamicResource SetCopy}" Style="{StaticResource Copy}"/>
+            <Button Style="{StaticResource Buy}" MinWidth="139" Content="{DynamicResource GetSet}" Click="OnGetSet"/>
+          </StackPanel>
+        </DockPanel>
+      </ContentControl>
+    </Grid>
+    <StackPanel x:Name="ReadingOrder" Margin="40,38,20,46">
+      <TextBlock Text="{DynamicResource OrderLabel}" Style="{StaticResource Section}" Margin="0,0,0,14"/>
+      <ItemsControl x:Name="EnglishBooks" ItemsPanel="{StaticResource Shelf}" Tag="5">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <StackPanel Margin="0,0,20,0">
+            <Grid HorizontalAlignment="Left" Margin="0,0,0,12" Width="158" Height="222">
+              <Button Style="{StaticResource PlainButton}" Click="OnBook" AutomationProperties.Name="{Binding Title}" HorizontalAlignment="Left">
+                <Border Width="148" Height="222" CornerRadius="8">
+                  <Border.Background><ImageBrush ImageSource="{Binding Image}"/></Border.Background>
+                </Border>
+              </Button>
+              <Border Background="#FAB851" CornerRadius="8" Padding="10,3" BorderBrush="{StaticResource Muted}" BorderThickness="2"
+                      Margin="0,52,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding Badge}" IsHitTestVisible="False">
+                <TextBlock Text="{DynamicResource NewLabel}" FontSize="14" FontWeight="Bold"/>
+              </Border>
+            </Grid>
+            <TextBlock Text="{Binding Number}" Style="{StaticResource Kicker}" FontSize="14"/>
+            <TextBlock Text="{Binding Title}" Style="{StaticResource Copy}" FontWeight="Bold" Foreground="{StaticResource Text}" Margin="0,2,0,6"/>
+            <TextBlock Text="{Binding Blurb}" Style="{StaticResource Copy}" FontSize="14" MinHeight="40"/>
+            <Button Style="{StaticResource External}" Content="{Binding Action}" Click="OnBook" Margin="0,14,0,0"/>
+          </StackPanel>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <Border x:Name="Translated" Background="{StaticResource Rail}">
+      <Border Background="{StaticResource Fabric}" Padding="40,36,16,36">
+        <StackPanel>
+          <TextBlock Text="En español" Style="{StaticResource Section}" Foreground="White" Margin="0,0,0,4"/>
+          <TextBlock Text="Lee los primeros misterios en español." Foreground="White" Style="{StaticResource Copy}" Margin="0,0,0,20"/>
+          <ItemsControl x:Name="SpanishBooks" ItemsPanel="{StaticResource Shelf}" Tag="3">
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <DockPanel Margin="0,0,24,0">
+                <ContentControl Style="{StaticResource Placeholder}" Width="112" Height="168" Margin="0,0,16,0"
+                                Content="{DynamicResource CoverLabel}" Tag="{StaticResource BookIcon}"/>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Number}" Style="{StaticResource Kicker}" FontSize="14" Foreground="#A3C5F0"/>
+                  <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="20" TextWrapping="Wrap" Margin="0,3,0,16" Foreground="White"/>
+                  <Button Style="{StaticResource External}" Click="OnBook" Foreground="White" AutomationProperties.Name="{Binding Title}">
+                    <TextBlock Text="Comprar en Amazon" TextDecorations="Underline"/>
+                  </Button>
+                </StackPanel>
+              </DockPanel>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Grid Margin="40,32,40,46">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border x:Name="Stitch" Style="{StaticResource FooterCard}">
+        <DockPanel>
+          <ContentControl Style="{StaticResource Placeholder}" Tag="{StaticResource PatternIcon}" Content="{DynamicResource PatternLabel}"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource StitchTitle}" Style="{StaticResource Section}"/>
+            <TextBlock Text="{DynamicResource StitchCopy}" Style="{StaticResource Copy}" Margin="0,0,0,14"/>
+            <Button Style="{StaticResource External}" Content="{DynamicResource PatternsLink}" Click="OnPatterns"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <Border x:Name="Author" Grid.Column="2" Style="{StaticResource FooterCard}">
+        <DockPanel>
+          <ContentControl Style="{StaticResource Placeholder}" Tag="{StaticResource ProfileIcon}" Content="{DynamicResource PhotoLabel}"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{DynamicResource AuthorTitle}" Style="{StaticResource Section}"/>
+            <TextBlock Text="{DynamicResource AuthorCopy}" Style="{StaticResource Copy}" Margin="0,0,0,14"/>
+            <Button Style="{StaticResource External}" Content="{DynamicResource AuthorLink}" Click="OnAuthor"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </StackPanel>
+</UserControl>

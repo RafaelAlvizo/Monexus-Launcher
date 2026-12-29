@@ -1,0 +1,159 @@
+<UserControl x:Class="SidneyHarbour.SettingsView" x:ClassModifier="internal"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Foreground="{DynamicResource Muted}" FontFamily="{DynamicResource Body}" FontSize="16" FontWeight="Bold"
+    SizeChanged="OnSizeChanged">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="LauncherTheme.xaml"/></ResourceDictionary.MergedDictionaries>
+      <Style x:Key="Divider" TargetType="Rectangle">
+        <Setter Property="Height" Value="2"/>
+        <Setter Property="Stroke" Value="#D4DAE2"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+        <Setter Property="StrokeDashArray" Value="8 8"/>
+        <Setter Property="StrokeDashOffset" Value="4"/>
+      </Style>
+      <Style TargetType="CheckBox">
+        <Setter Property="Width" Value="70"/>
+        <Setter Property="Height" Value="43"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+          <Grid>
+            <Border Background="{StaticResource Muted}" CornerRadius="16" Margin="0,4,0,0"/>
+            <Border x:Name="Track" Background="White" CornerRadius="16" BorderBrush="{StaticResource Muted}"
+                    BorderThickness="2" Padding="4,0" Margin="0,0,0,4">
+              <Border x:Name="Knob" Width="30" Height="30" Background="{StaticResource Muted}" CornerRadius="12" HorizontalAlignment="Left"/>
+            </Border>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}"/>
+              <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+              <Setter TargetName="Knob" Property="Background" Value="White"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#468AE1"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <Style TargetType="ComboBox">
+        <Setter Property="Height" Value="58"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="ItemContainerStyle"><Setter.Value><Style TargetType="ComboBoxItem">
+          <Setter Property="Padding" Value="16,10"/>
+          <Setter Property="FontSize" Value="16"/>
+        </Style></Setter.Value></Setter>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
+          <Grid>
+            <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                <Border x:Name="Face" Background="White" BorderBrush="#A9B3C3" BorderThickness="2" CornerRadius="22">
+                  <Path Data="M0,0h2v2h-2z M2,2h2v2h-2z M4,4h2v2h-2z M6,6h2v2h-2z M8,4h2v2h-2z M10,2h2v2h-2z M12,0h2v2h-2z"
+                        Fill="{StaticResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                  <Trigger Property="IsChecked" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate></ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" Margin="0,0,44,0"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="104"/>
+            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
+              <Border Background="White" BorderThickness="2" BorderBrush="#A9B3C3" Padding="6" CornerRadius="16"
+                      MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+        </ControlTemplate></Setter.Value></Setter>
+      </Style>
+      <Style TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <StackPanel>
+    <Border Height="162" Background="{StaticResource Rail}">
+      <Border Background="{StaticResource Fabric}">
+        <TextBlock Text="{DynamicResource SettingsLabel}" Style="{StaticResource PageTitle}" Margin="40,0" VerticalAlignment="Center"/>
+      </Border>
+    </Border>
+    <Grid x:Name="Panels" Margin="40,24,40,44">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="671*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="413*"/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <ContentControl x:Name="General" Style="{StaticResource PanelCard}" Padding="38,24,38,22" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock Text="{DynamicResource GeneralLabel}" Style="{StaticResource PanelTitle}"/>
+          <DockPanel Margin="0,22,0,20">
+            <ComboBox x:Name="Languages" DockPanel.Dock="Right" Width="244" SelectionChanged="OnOptionChanged"
+                      AutomationProperties.Name="{DynamicResource LanguageLabel}">
+              <ComboBoxItem Content="English"/><ComboBoxItem Content="Español"/>
+            </ComboBox>
+            <TextBlock Text="{DynamicResource LanguageLabel}"/>
+          </DockPanel>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <DockPanel Margin="0,24,0,22">
+            <CheckBox x:Name="Startup" DockPanel.Dock="Right" Checked="OnStartup" Unchecked="OnStartup"
+                      AutomationProperties.Name="{DynamicResource StartupLabel}"/>
+            <TextBlock Text="{DynamicResource StartupLabel}"/>
+          </DockPanel>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <DockPanel Margin="0,22,0,22">
+            <ComboBox x:Name="PlayBehavior" DockPanel.Dock="Right" Width="244" SelectionChanged="OnOptionChanged"
+                      AutomationProperties.Name="{DynamicResource PlayLabel}">
+              <ComboBoxItem Content="{DynamicResource HideLabel}"/><ComboBoxItem Content="{DynamicResource KeepLabel}"/>
+            </ComboBox>
+            <TextBlock Text="{DynamicResource PlayLabel}"/>
+          </DockPanel>
+          <TextBlock Text="{DynamicResource UpdatesLabel}" Style="{StaticResource PanelTitle}"/>
+          <DockPanel Margin="0,24,0,22" ToolTip="{DynamicResource AutoHint}">
+            <CheckBox x:Name="Automatic" DockPanel.Dock="Right" Checked="OnOptionChanged" Unchecked="OnOptionChanged"
+                      AutomationProperties.Name="{DynamicResource AutoLabel}"/>
+            <TextBlock Text="{DynamicResource AutoLabel}"/>
+          </DockPanel>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <DockPanel Margin="0,22,0,0" MinHeight="46">
+            <Button x:Name="Change" DockPanel.Dock="Right" Content="{DynamicResource ChangeLabel}" Style="{StaticResource LinkButton}"
+                    Click="OnFolder" Margin="16,0,0,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="{DynamicResource FolderLabel}"/>
+              <TextBlock x:Name="InstallPath" FontWeight="Medium" Foreground="#586D8B" Margin="0,3,0,0"
+                         TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </StackPanel>
+          </DockPanel>
+          <ProgressBar x:Name="CopyProgress" IsIndeterminate="True" Height="6" Visibility="Collapsed" Margin="0,12,0,0"/>
+        </StackPanel>
+      </ContentControl>
+      <ContentControl x:Name="About" Grid.Column="2" Margin="0,2,0,0" Style="{StaticResource PanelCard}" Padding="38,24,38,20" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock Text="{DynamicResource AboutLabel}" Style="{StaticResource PanelTitle}"/>
+          <TextBlock x:Name="Version" Margin="0,24,0,0"/>
+          <TextBlock x:Name="Status" Foreground="#586D8B" FontWeight="Medium" Margin="0,10,0,22" AutomationProperties.LiveSetting="Polite"/>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <StackPanel Orientation="Horizontal" Margin="0,24,0,22">
+            <Image Source="Assets/Monexus.png" Width="40" Height="40" Margin="0,0,16,0"/>
+            <TextBlock Text="{DynamicResource CreditsLabel}"/>
+          </StackPanel>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <Button x:Name="CheckUpdates" Style="{StaticResource LinkButton}" Margin="0,19,0,19"
+                  AutomationProperties.Name="{DynamicResource CheckLabel}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{DynamicResource CheckLabel}"/>
+              <Path Fill="{StaticResource Accent}" Data="{StaticResource UpdateIcon}" Margin="12,0,0,0" VerticalAlignment="Center" Stretch="Uniform" Width="19" Height="18"/>
+            </StackPanel>
+          </Button>
+          <Rectangle Style="{StaticResource Divider}"/>
+          <WrapPanel Margin="0,20,0,0">
+            <Button Style="{StaticResource LinkButton}" Content="{DynamicResource HelpLabel}" Click="OnHelp" Margin="0,0,28,0"/>
+            <Button Style="{StaticResource LinkButton}" Content="{DynamicResource PrivacyLabel}" Click="OnPrivacy" Margin="0,0,28,0"/>
+            <Button Style="{StaticResource LinkButton}" Content="{DynamicResource TermsLabel}" Click="OnTerms"/>
+          </WrapPanel>
+        </StackPanel>
+      </ContentControl>
+    </Grid>
+  </StackPanel>
+</UserControl>

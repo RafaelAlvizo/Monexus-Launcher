@@ -1,5 +1,7 @@
 using System.Windows;
 
+using static SidneyHarbour.Ui;
+
 namespace SidneyHarbour;
 
 internal partial class LauncherUpdateDialog : Window
@@ -8,7 +10,7 @@ internal partial class LauncherUpdateDialog : Window
     {
         InitializeComponent();
         Owner = owner;
-        VersionNotice.Text = $"Monexus Launcher {version} is ready to install.";
+        VersionNotice.Text = T($"Monexus Launcher {version} is ready to install.", $"Monexus Launcher {version} está listo para instalar.");
         Loaded += (_, _) => UpdateNow.Focus();
     }
 

@@ -35,6 +35,7 @@ internal sealed class Channel : IUpdateSource, IDisposable
     private readonly CancellationToken closing;
     internal string GameDirectory { get; }
     internal ChannelSettings Settings { get; }
+    internal LauncherPreferences Preferences { get; private set; }
 
     internal Channel(ChannelSettings settings, CancellationToken closing, HttpClient? client = null)
     {
@@ -51,11 +52,18 @@ internal sealed class Channel : IUpdateSource, IDisposable
         GameDirectory = folder != null && !string.IsNullOrWhiteSpace(settings.LocalGameDirectory)
             ? Path.GetFullPath(settings.LocalGameDirectory)
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Monexus", "Sidney Harbour Game");
+        Preferences = LauncherPreferences.Load(GameDirectory);
     }
 
     internal static bool IsDigest(string? value) => value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
-    internal string DirectoryFor(LibraryGame game) => game.Id == LibraryGame.HarbourId ? GameDirectory
+    internal void SavePreferences(LauncherPreferences preferences)
+    {
+        preferences.Save(GameDirectory);
+        Preferences = preferences;
+    }
+
+    internal string DirectoryFor(LibraryGame game) => game.Id == LibraryGame.HarbourId ? Preferences.GameRoot(GameDirectory)
         : folder != null ? Path.Combine(GameDirectory, "library", game.Id)
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Monexus", "Games", game.Id);
 
