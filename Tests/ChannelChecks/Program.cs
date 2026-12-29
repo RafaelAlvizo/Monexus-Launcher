@@ -53,7 +53,7 @@ try
 {
     var profileFile = Path.Combine(root.FullName, "profile.json");
     if (PlayerProfile.Load(profileFile) != null) throw new Exception("Unexpected player on first launch.");
-    File.WriteAllText(profileFile, """{"remember":true,"profile":{"nametag":"Harbour","motto":"Hello","stats":{"day":7,"friends":3,"houses":1}}}""");
+    File.WriteAllText(profileFile, """{"remember":true,"progressVersion":1,"refreshToken":"example","profile":{"nametag":"Harbour","motto":"Hello","stats":{"day":7,"friends":3,"houses":1}}}""");
     if (PlayerProfile.Load(profileFile) is not { Nametag: "Harbour", Motto: "Hello", StatsSnapshot: { Day: 7, Friends: 3, Houses: 1 } })
         throw new Exception("Could not load the remembered player.");
     File.WriteAllText(profileFile, """{"remember":false,"profile":{"nametag":"Harbour"}}""");
@@ -61,6 +61,17 @@ try
     File.WriteAllText(profileFile, "{");
     if (PlayerProfile.Load(profileFile) != null) throw new Exception("Partial profile should be ignored.");
     Console.WriteLine("PASS: remembered profile, guest, signed out and incomplete profile.");
+
+    using var auth = new HttpClient(new TestSignIn());
+    await HarbourAccount.SignInAsync("guest@example.org", "test-only", default, profileFile, auth);
+    var saved = File.ReadAllText(profileFile);
+    var encoded = JsonDocument.Parse(saved).RootElement.GetProperty("refreshToken").GetString()!;
+    if (!encoded.StartsWith("dpapi:") || saved.Contains("test-only") || saved.Contains("test-token") ||
+        Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(encoded[6..]), null, DataProtectionScope.CurrentUser)) != "test-token" ||
+        PlayerProfile.Load(profileFile)?.Nametag != "guest") throw new Exception("Launcher sign-in did not create a protected session.");
+    HarbourAccount.SignOut(profileFile);
+    if (PlayerProfile.Load(profileFile) != null || File.ReadAllText(profileFile).Contains("dpapi:")) throw new Exception("Session survived sign-out.");
+    Console.WriteLine("PASS: launcher sign-in, Windows session protection and shared sign-out.");
 
     var shortcut = new DesktopShortcut(root.FullName);
     shortcut.Set(true);
@@ -140,4 +151,18 @@ finally
 {
     root.Delete(true);
     await app.StopAsync();
+}
+
+sealed class TestSignIn : HttpMessageHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+    {
+        if (request.RequestUri?.GetLeftPart(UriPartial.Path) != "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword" ||
+            request.Method != HttpMethod.Post || !(await request.Content!.ReadAsStringAsync(token)).Contains("test-only"))
+            throw new Exception("Unexpected authentication request.");
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("""{"localId":"test-user","refreshToken":"test-token","email":"guest@example.org"}""", Encoding.UTF8, "application/json")
+        };
+    }
 }

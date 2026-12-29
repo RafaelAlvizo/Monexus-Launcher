@@ -1,6 +1,6 @@
 # Monexus Launcher para Windows
 
-El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El instalador contiene el launcher y su runtime .NET para Windows x64. El botón **Install Game** descarga el jugador de Unity. El inicio de sesión sigue dentro del juego.
+El sitio de descarga, el launcher WPF y los scripts están en esta carpeta. El instalador contiene el launcher y su runtime .NET para Windows x64. El botón **Install Game** descarga el jugador de Unity. En el menú de perfil, elige **Sign in** para iniciar sesión antes de jugar. El juego también conserva su pantalla de acceso.
 
 ## Biblioteca de juegos
 
@@ -10,11 +10,15 @@ Pulsa **SH** para abrir **Browse games**. **Installed only** filtra el catálogo
 
 En **Game Options → Check for Updates** puedes comprobar el launcher, el título seleccionado y los demás juegos instalados. **Check again** repite la consulta si falla la conexión. Si elegiste **Later** al abrir el launcher, puedes usar **Update launcher** en esta ventana. **Update game** instala la actualización sin abrir el juego.
 
-La insignia de perfil muestra el nombre guardado por el juego en esta PC o **Guest**. **See What’s New** lleva a las notas de la versión. El artículo se incluye en `Launcher/HarbourNews.xaml` y se distribuye con el launcher. Los datos de la descarga y el espacio necesario se calculan a partir del manifiesto firmado de cada juego.
+La insignia de perfil muestra el nombre guardado por el juego en esta PC o **Sign in**. El launcher y la versión de distribución comparten la sesión de Firebase en `%LOCALAPPDATA%\Sidney Harbour\sidney_account.json`. Windows protege el token con DPAPI. Cierra la sesión en cualquiera de las dos aplicaciones si compartes la PC. **See What’s New** lleva a las notas de la versión. El artículo se incluye en `Launcher/HarbourNews.xaml` y se distribuye con el launcher. Los datos de la descarga y el espacio necesario se calculan a partir del manifiesto firmado de cada juego.
 
 Para añadir un título, incorpora una entrada a `Launcher/games.json` con ID único, nombre, descripción, ejecutable de Windows en la raíz del paquete y los archivos adicionales que requiere para arrancar. Dale un nombre de manifiesto y un prefijo de paquete exclusivos. Si tiene portada, inclúyela como recurso de WPF en el proyecto. Un título sin portada usa el fondo de la biblioteca. Cada juego nuevo se instala bajo `%LOCALAPPDATA%\Monexus\Games\<id>`; Sidney Harbour conserva su ruta original.
 
 Empaqueta el directorio de distribución del nuevo juego con `Tools/Pack-Game.ps1 -GameId $id -BuildDir $build -ReleaseVersion $version -ChannelDir $channel -ManifestThumbprint $key.Thumbprint`. Publica el ZIP en una release de GitHub, añade su ruta a `site/vercel.json` y copia su manifiesto firmado a `site/beta`. Distribuye el catálogo ampliado en una actualización del launcher. Las futuras actualizaciones de ese juego solo requieren un ZIP versionado con su manifiesto. El empaquetado de Sidney Harbour sigue comprobando su procedencia de Unity.
+
+## Configuración de acceso
+
+Al compilar, el launcher incorpora la configuración pública de Firebase que Unity genera en `../SidneyHarbor/SidneyHarbor/Assets/Sidney/Resources/Account/firebase.json`. Si usas otra carpeta, define la variable de entorno `SidneyFirebaseConfig` con la ruta absoluta de ese archivo antes de compilar. Sin la configuración, el acceso sigue disponible en el juego. El launcher nunca guarda la contraseña.
 
 ## De la rama de Unity al jugador
 

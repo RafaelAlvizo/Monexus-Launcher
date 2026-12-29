@@ -113,7 +113,7 @@
                   <Path Data="{StaticResource ProfileIcon}" Fill="{StaticResource Muted}" Width="24" Height="24"
                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
-                <TextBlock x:Name="PlayerName" Text="Guest" Foreground="White" MaxWidth="190" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                <TextBlock x:Name="PlayerName" Text="Sign in" Foreground="White" MaxWidth="190" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
               </DockPanel>
             </Border>
           </Button>
@@ -187,6 +187,7 @@
         <StackPanel>
           <TextBlock Text="{Binding Text, ElementName=PlayerName}" TextWrapping="Wrap" FontFamily="{StaticResource Display}" FontSize="22"/>
           <TextBlock x:Name="ProfileInfo" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+          <Button x:Name="SessionAction" Click="OnSession" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0"/>
           <TextBlock x:Name="LauncherVersion" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,12,0,0"/>
         </StackPanel>
       </Border>

@@ -237,15 +237,37 @@ public partial class LauncherWindow : Window
 
     private void RefreshProfile()
     {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Sidney Harbour", "sidney_account.json");
-        var player = PlayerProfile.Load(path);
-        PlayerName.Text = player?.Nametag ?? "Guest";
+        var player = PlayerProfile.Load(HarbourAccount.SessionPath);
+        PlayerName.Text = player?.Nametag ?? "Sign in";
+        SessionAction.Content = player == null ? "Sign in" : "Sign out";
         ProfileInfo.Text = player == null
-            ? "Sign in when you open Sidney Harbour. Your saved player profile will appear here."
+            ? "Sign in once here to open Sidney Harbour with your account, or sign in inside the game."
             : string.Join("\n", new[] { player.Motto, player.StatsSnapshot is { } stats
                 ? $"Day {stats.Day} · Friends {stats.Friends} · Houses {stats.Houses}" : null,
                 "Manage your account in Sidney Harbour." }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    private void OnSession(object sender, RoutedEventArgs args)
+    {
+        if (busy) { ProfileInfo.Text = "Wait for the launcher to finish and try again."; return; }
+        try
+        {
+            // A standalone release also owns the shared session, even outside the launcher's install folder.
+            var game = games.First(g => g.Id == LibraryGame.HarbourId);
+            var running = System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(game.Executable));
+            foreach (var process in running) process.Dispose();
+            if (running.Length > 0) { ProfileInfo.Text = "Manage your account inside the game while it is running."; return; }
+            if (PlayerProfile.Load(HarbourAccount.SessionPath) != null)
+                HarbourAccount.SignOut(HarbourAccount.SessionPath);
+            else
+            {
+                Dismiss();
+                new SignInWindow { Owner = this }.ShowDialog();
+            }
+            Dismiss();
+            RefreshProfile();
+        }
+        catch (Exception) { ProfileInfo.Text = "Windows could not update this session. Try signing in inside the game."; }
     }
 
     private void OnGameOptions(object sender, RoutedEventArgs args)
