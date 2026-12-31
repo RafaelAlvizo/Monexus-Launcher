@@ -18,6 +18,24 @@
       <Button Style="{StaticResource WindowButton}" Click="OnMinimize" AutomationProperties.Name="{DynamicResource MinimizeLabel}" ToolTip="{DynamicResource MinimizeLabel}">
         <Path Fill="White" Data="M0,0 H16 V2 H0 Z"/>
       </Button>
+      <Button Click="OnToggleMaximize" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+        <Button.Style>
+          <Style TargetType="Button" BasedOn="{StaticResource WindowButton}">
+            <Setter Property="ToolTip" Value="{DynamicResource MaximizeLabel}"/>
+            <Setter Property="Content"><Setter.Value>
+              <Path Fill="White" Data="M0,0 H14 V14 H0 Z M2,2 H12 V12 H2 Z"/>
+            </Setter.Value></Setter>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                <Setter Property="ToolTip" Value="{DynamicResource RestoreLabel}"/>
+                <Setter Property="Content"><Setter.Value>
+                  <Path Fill="White" Data="M0,4 H12 V16 H0 Z M2,6 H10 V14 H2 Z M4,0 H16 V12 H14 V2 H4 Z"/>
+                </Setter.Value></Setter>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Button.Style>
+      </Button>
       <Button Style="{StaticResource WindowButton}" Click="OnClose" AutomationProperties.Name="{DynamicResource CloseLabel}" ToolTip="{DynamicResource CloseLabel}">
         <Path Fill="White" Data="M0,0 h2 v2 H0 Z M2,2 h2 v2 H2 Z M4,4 h2 v2 H4 Z M6,6 h2 v2 H6 Z M8,8 h2 v2 H8 Z M10,10 h2 v2 H10 Z M12,12 h2 v2 H12 Z M12,0 h2 v2 H12 Z M10,2 h2 v2 H10 Z M8,4 h2 v2 H8 Z M4,8 h2 v2 H4 Z M2,10 h2 v2 H2 Z M0,12 h2 v2 H0 Z"/>
       </Button>
@@ -33,7 +51,7 @@
               AutomationProperties.Name="{Binding Tag, RelativeSource={RelativeSource Self}}">
         <Image Source="Assets/Settings.png" Width="40" Height="40"/>
       </Button>
-      <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <ScrollViewer Template="{StaticResource PageScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel>
           <ListBox x:Name="GameList" Background="Transparent" BorderThickness="0" Padding="0" FocusVisualStyle="{x:Null}"
                    AutomationProperties.Name="Game library" AutomationProperties.AutomationId="GameLibrary"

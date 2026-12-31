@@ -15,6 +15,8 @@ internal static class Ui
         void Label(string key, string en, string es) => Application.Current.Resources[key] = T(en, es);
         Label("BooksLabel", "Books", "Libros");
         Label("MinimizeLabel", "Minimize", "Minimizar");
+        Label("MaximizeLabel", "Maximize", "Maximizar");
+        Label("RestoreLabel", "Restore", "Restaurar");
         Label("CloseLabel", "Close", "Cerrar");
         Label("ArtworkLabel", "Change game artwork", "Cambiar portada");
         Label("SettingsLabel", "Settings", "Ajustes");

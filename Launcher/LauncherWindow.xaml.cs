@@ -239,6 +239,12 @@ public partial class LauncherWindow : Window
     }
 
     private void OnMinimize(object sender, RoutedEventArgs args) => SystemCommands.MinimizeWindow(this);
+    private void OnToggleMaximize(object sender, RoutedEventArgs args)
+    {
+        if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this);
+        else SystemCommands.MaximizeWindow(this);
+    }
+
     private void OnClose(object sender, RoutedEventArgs args) => Close();
 
     private void OnWhatsNew(object sender, RoutedEventArgs args)
